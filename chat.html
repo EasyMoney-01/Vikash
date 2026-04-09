@@ -12,175 +12,121 @@
       height:100vh;display:flex;flex-direction:column;
       overflow:hidden;
     }
-    /* === AUTH SCREEN === */
+    /* AUTH SCREEN */
     #authScreen{
       position:fixed;top:0;left:0;width:100%;height:100%;
       background:radial-gradient(ellipse at bottom,#111 0%,#000 70%);
       display:flex;flex-direction:column;align-items:center;justify-content:center;
       z-index:1000;padding:20px;
     }
-    #authScreen h1{color:#f00;font-size:24px;margin-bottom:30px;text-shadow:0 0 10px rgba(255,0,0,.5)}
+    #authScreen h1{color:#f00;font-size:24px;margin-bottom:20px;text-shadow:0 0 10px rgba(255,0,0,.5)}
     .auth-form{
       background:#0a0a0a;border:1px solid #333;border-radius:12px;
-      padding:24px;width:100%;max-width:400px;
-      box-shadow:0 0 20px rgba(255,0,0,.1);
+      padding:24px;width:100%;max-width:380px;box-shadow:0 0 20px rgba(255,0,0,.1);
     }
+    .auth-form h2{color:#f00;margin-bottom:16px;font-size:16px}
     .auth-form input{
-      width:100%;background:#111;border:1px solid #444;
-      color:#fff;padding:12px 16px;margin:8px 0;border-radius:8px;
-      font-size:14px;outline:none;
+      width:100%;background:#111;border:1px solid #444;color:#fff;
+      padding:12px 16px;margin:8px 0;border-radius:8px;font-size:14px;outline:none;
     }
     .auth-form input:focus{border-color:#f00;box-shadow:0 0 0 2px rgba(255,0,0,.2)}
     .auth-form button{
-      width:100%;background:#f00;color:#fff;border:none;
-      padding:12px;margin:12px 0;border-radius:8px;
-      font-size:14px;cursor:pointer;font-weight:bold;
-      transition:background .2s,transform .1s;
+      width:100%;background:#f00;color:#fff;border:none;padding:12px;
+      margin:12px 0 8px;border-radius:8px;font-size:14px;cursor:pointer;font-weight:bold;
     }
-    .auth-form button:hover{background:#c00;transform:scale(1.02)}
-    .auth-form .toggle{
-      text-align:center;color:#666;font-size:12px;margin-top:16px;cursor:pointer;
-    }
+    .auth-form button:hover{background:#c00}
+    .auth-form .toggle{text-align:center;color:#666;font-size:12px;margin-top:12px;cursor:pointer}
     .auth-form .toggle:hover{color:#f00}
     .error{color:#f66;font-size:11px;margin:8px 0;text-align:center}
-    
-    /* === CHAT UI === */
+
+    /* CHAT UI */
     #chatScreen{display:none;height:100%;flex-direction:column}
     .header{
-      background:linear-gradient(90deg,#300,#000);
-      padding:12px 16px;border-bottom:1px solid #f00;
-      display:flex;align-items:center;justify-content:space-between;
+      background:linear-gradient(90deg,#300,#000);padding:12px 16px;
+      border-bottom:1px solid #f00;display:flex;align-items:center;justify-content:space-between;
       font-weight:bold;font-size:13px;
     }
     .header .user-info{display:flex;align-items:center;gap:8px}
     .header .avatar{
-      width:28px;height:28px;border-radius:50%;
-      background:#f00;display:flex;align-items:center;justify-content:center;
-      font-size:12px;font-weight:bold;
+      width:28px;height:28px;border-radius:50%;background:#f00;
+      display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;
     }
     .header .status{color:#0f0;font-size:10px}
     .header .actions{display:flex;gap:12px}
-    .header .actions button{
-      background:none;border:none;color:#fff;cursor:pointer;font-size:16px;
-    }
+    .header .actions button{background:none;border:none;color:#fff;cursor:pointer;font-size:16px}
     .header .actions button:hover{color:#f00}
-    
+    .logout-btn{background:#300!important;color:#fff!important;border:1px solid #f00!important;padding:6px 12px!important;border-radius:6px!important;font-size:11px!important}
+    .logout-btn:hover{background:#f00!important}
+
     .chat-area{
-      flex:1;overflow-y:auto;padding:16px;
-      display:flex;flex-direction:column;gap:10px;
+      flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;
       background:radial-gradient(ellipse at bottom,#111 0%,#000 70%);
     }
     .msg{
-      max-width:80%;padding:10px 14px;border-radius:12px;
-      font-size:13px;line-height:1.4;word-wrap:break-word;
-      animation:fadeIn .2s ease;position:relative;
+      max-width:80%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.4;
+      word-wrap:break-word;animation:fadeIn .2s ease;position:relative;
     }
     @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .msg.sent{
-      background:#f00;color:#fff;align-self:flex-end;
-      border:1px solid #900;box-shadow:0 0 10px rgba(255,0,0,.3);
-    }
-    .msg.received{
-      background:#222;color:#eee;align-self:flex-start;
-      border:1px solid #444;
-    }
-    .msg .meta{
-      font-size:9px;opacity:.7;margin-top:4px;display:block;
-    }
-    .msg .file-preview{
-      margin-top:6px;border-radius:6px;overflow:hidden;
-      max-width:200px;border:1px solid #444;
-    }
+    .msg.sent{background:#f00;color:#fff;align-self:flex-end;border:1px solid #900;box-shadow:0 0 10px rgba(255,0,0,.3)}
+    .msg.received{background:#222;color:#eee;align-self:flex-start;border:1px solid #444}
+    .msg .meta{font-size:9px;opacity:.7;margin-top:4px;display:block}
+    .msg .file-preview{margin-top:6px;border-radius:6px;overflow:hidden;max-width:200px;border:1px solid #444}
     .msg .file-preview img{width:100%;display:block}
-    .msg .file-name{
-      font-size:10px;color:#aaa;padding:4px 0;
-    }
     .msg.encrypted-badge::after{
-      content:"🔒";position:absolute;top:-4px;right:-4px;
-      background:#000;border:1px solid #f00;border-radius:50%;
-      width:16px;height:16px;font-size:9px;display:flex;
-      align-items:center;justify-content:center;
+      content:"🔒";position:absolute;top:-4px;right:-4px;background:#000;border:1px solid #f00;
+      border-radius:50%;width:16px;height:16px;font-size:9px;display:flex;align-items:center;justify-content:center;
     }
-    
-    .input-area{
-      padding:10px;border-top:1px solid #333;
-      background:#0a0a0a;display:flex;flex-direction:column;gap:8px;
+    .msg .delete-btn{
+      position:absolute;top:-4px;left:-4px;background:#000;border:1px solid #f00;
+      border-radius:50%;width:16px;height:16px;font-size:9px;color:#fff;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;opacity:0.7;
     }
+    .msg .delete-btn:hover{opacity:1;background:#f00}
+
+    .input-area{padding:10px;border-top:1px solid #333;background:#0a0a0a;display:flex;flex-direction:column;gap:8px}
     .input-row{display:flex;gap:8px;align-items:center}
     .input-row input{
-      flex:1;background:#111;border:1px solid #444;
-      color:#fff;padding:12px 16px;border-radius:20px;
-      font-size:14px;outline:none;transition:border .2s;
+      flex:1;background:#111;border:1px solid #444;color:#fff;padding:12px 16px;
+      border-radius:20px;font-size:14px;outline:none;
     }
     .input-row input:focus{border-color:#f00;box-shadow:0 0 0 2px rgba(255,0,0,.2)}
     .input-row button{
-      background:#f00;color:#fff;border:none;
-      width:44px;height:44px;border-radius:50%;
+      background:#f00;color:#fff;border:none;width:44px;height:44px;border-radius:50%;
       font-size:18px;cursor:pointer;transition:transform .1s,background .2s;
       display:flex;align-items:center;justify-content:center;
     }
     .input-row button:hover{background:#c00;transform:scale(1.05)}
-    .input-row button:active{transform:scale(.95)}
-    .attach-btn{
-      background:#333!important;width:40px;height:40px;font-size:16px;
-    }
+    .attach-btn{background:#333!important;width:40px;height:40px;font-size:16px}
     .attach-btn:hover{background:#555!important}
-    
     .file-input{display:none}
+    .file-preview-bar{display:none;font-size:11px;color:#aaa;padding:0 16px 6px}
+    .file-preview-bar button{background:none;border:none;color:#f66;cursor:pointer;margin-left:8px}
     .typing{font-size:11px;color:#666;padding:0 16px 4px;font-style:italic}
-    .system-msg{
-      text-align:center;color:#666;font-size:11px;
-      padding:8px;border-top:1px dashed #333;border-bottom:1px dashed #333;
-      margin:8px 0;background:#080808;
-    }
-    .logout-btn{
-      background:#300;color:#fff;border:1px solid #f00;
-      padding:6px 12px;border-radius:6px;font-size:11px;
-      cursor:pointer;margin-left:12px;
-    }
-    .logout-btn:hover{background:#f00}
-    
-    /* Scrollbar */
+    .system-msg{text-align:center;color:#666;font-size:11px;padding:8px;border:1px dashed #333;margin:8px 0;background:#080808}
+    .loading{text-align:center;color:#666;font-size:12px;padding:20px}
+    .loading::after{content:"...";animation:dots 1.5s steps(4,end) infinite}
+    @keyframes dots{0%,20%{content:"."}40%{content:".."}60%,100%{content:"..."}}
     ::-webkit-scrollbar{width:6px}
     ::-webkit-scrollbar-track{background:#000}
     ::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
     ::-webkit-scrollbar-thumb:hover{background:#f00}
-    
-    /* Responsive */
-    @media(max-width:600px){
-      .msg{max-width:90%;font-size:12px}
-      .header{font-size:12px;padding:10px 12px}
-      .input-row input{padding:10px 14px;font-size:13px}
-    }
-    
-    /* Loading */
-    .loading{
-      text-align:center;color:#666;font-size:12px;padding:20px;
-    }
-    .loading::after{
-      content:"";animation:dots 1.5s steps(4,end) infinite;
-    }
-    @keyframes dots{0%,20%{content:"."}40%{content:".."}60%,100%{content:"..."}}
+    @media(max-width:600px){.msg{max-width:90%;font-size:12px}.header{font-size:12px;padding:10px 12px}}
   </style>
 </head>
 <body>
   <!-- 🔐 AUTH SCREEN -->
   <div id="authScreen">
     <h1>🔒 DARK SHADOW</h1>
-    
-    <!-- Login Form -->
     <div id="loginForm" class="auth-form">
-      <h2 style="color:#f00;margin-bottom:16px">ACCESS PORTAL</h2>
+      <h2>ACCESS PORTAL</h2>
       <input type="email" id="loginEmail" placeholder="Email" autocomplete="email">
       <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
       <div id="loginError" class="error"></div>
       <button id="loginBtn">🔓 DECRYPT & ENTER</button>
       <div class="toggle" id="toSignup">New operative? Create identity →</div>
     </div>
-    
-    <!-- Signup Form -->
-  <div id="signupForm" class="auth-form" style="display:none">
-      <h2 style="color:#0f0;margin-bottom:16px">NEW IDENTITY</h2>
+    <div id="signupForm" class="auth-form" style="display:none">
+      <h2 style="color:#0f0">NEW IDENTITY</h2>
       <input type="email" id="signupEmail" placeholder="Email" autocomplete="email">
       <input type="password" id="signupPass" placeholder="Password (min 6 chars)" autocomplete="new-password">
       <input type="text" id="signupName" placeholder="Codename (optional)" maxlength="20">
@@ -192,56 +138,42 @@
 
   <!-- 💬 CHAT SCREEN -->
   <div id="chatScreen">
-    <!-- Header -->
     <div class="header">
       <div class="user-info">
         <div class="avatar" id="userAvatar">?</div>
-        <div>
-          <div id="userName">Operative</div>
-          <div class="status" id="connectionStatus">🔴 Offline</div>
-        </div>
+        <div><div id="userName">Operative</div><div class="status" id="connectionStatus">🔴 Offline</div></div>
       </div>
       <div class="actions">
         <button title="Encryption Info">🔐</button>
-        <button title="Settings">⚙</button>
         <button class="logout-btn" id="logoutBtn">LOGOUT</button>
       </div>
     </div>
-
-    <!-- Chat Messages -->
     <div class="chat-area" id="chatBox">
-      <div class="system-msg">⚠ E2E Encrypted • Messages auto-delete after 24h • Files encrypted at rest</div>
-      <div class="loading" id="loadingMsg">Loading secure channel</div>
+      <div class="system-msg">⚠ E2E Encrypted • Messages stored permanently • Manual delete available</div>
+      <div class="loading" id="loadingMsg">Syncing secure channel</div>
     </div>
-
-    <!-- Typing Indicator -->
     <div class="typing" id="typing" style="display:none">Operative is typing...</div>
-
-    <!-- Input Area -->
     <div class="input-area">
-      <input type="file" id="fileInput" class="file-input" accept="image/*,.pdf,.txt,.doc,.docx">
+      <input type="file" id="fileInput" class="file-input" accept="image/*,.pdf,.txt,.doc,.docx,.mp4,.zip">
+      <div class="file-preview-bar" id="filePreview">
+        📎 <span id="fileName"></span> <button id="cancelFile">✕</button>
+      </div>
       <div class="input-row">
         <button class="attach-btn" id="attachBtn" title="Attach encrypted file">📎</button>
         <input type="text" id="msgInput" placeholder="Type encrypted message..." autocomplete="off" />
         <button id="sendBtn" title="Send encrypted">➤</button>
       </div>
-      <div id="filePreview" style="display:none;font-size:11px;color:#aaa;padding:0 16px">
-        📎 <span id="fileName"></span> <button id="cancelFile" style="background:none;border:none;color:#f66;cursor:pointer;margin-left:8px">✕</button>
-      </div>
     </div>
   </div>
 
-  <!-- 🔐 CryptoJS Library -->
+  <!-- 🔐 CryptoJS + Firebase SDKs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-  
-  <!-- 🔥 Firebase SDKs (Compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 
   <script>
-    // 🔐 Firebase Config (YOUR CONFIG)
     const firebaseConfig = {
       apiKey: "AIzaSyDzpUM27PDXoiIBT0S5bLfUObstr7oS3s8",
       authDomain: "chat-782fe.firebaseapp.com",
@@ -252,384 +184,143 @@
       appId: "1:797987129417:web:f4567b9bdf721c3f7d9798"
     };
 
-    // Initialize Firebase
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
     const storage = firebase.storage();
 
-    // 🔐 E2E Encryption Key (Demo: derived from user ID + static salt)
-    // ⚠️ Production: Use proper key exchange (Diffie-Hellman) or let users set shared secret
-    const ENC_SALT = "DARK_SHADOW_E2E_SALT_2026";
-    function getEncryptionKey(userId) {
-      return CryptoJS.SHA256(userId + ENC_SALT).toString();
-    }
+    // 🔐 E2E Key (Demo: UID + Salt. Replace with proper key exchange for prod)
+    const ENC_SALT = "DARK_SHADOW_PERMANENT_E2E_2026";
+    const getKey = uid => CryptoJS.SHA256(uid + ENC_SALT).toString();
+    const enc = (txt, key) => CryptoJS.AES.encrypt(txt, key).toString();
+    const dec = (cipher, key) => { try { return CryptoJS.AES.decrypt(cipher, key).toString(CryptoJS.enc.Utf8) || "⚠ Decryption failed"; } catch(e) { return "⚠ Corrupt"; } };
+    const escapeHtml = s => { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; };
+    const formatBytes = b => b===0?'0 B':(b/1024**(['B','KB','MB','GB'][i=Math.floor(Math.log(b)/Math.log(1024))])).toFixed(1)+' '+['B','KB','MB','GB'][i];
 
-    // 🔐 Encrypt/Decrypt Functions
-    function encryptMessage(plainText, key) {
-      return CryptoJS.AES.encrypt(plainText, key).toString();
-    }
-    function decryptMessage(cipherText, key) {
-      try {
-        const bytes = CryptoJS.AES.decrypt(cipherText, key);
-        return bytes.toString(CryptoJS.enc.Utf8);
-      } catch(e) {
-        return "⚠ Decryption failed";
-      }
-    }
+    let currentUser = null, eKey = null, selectedFile = null;
+    const authScreen = document.getElementById('authScreen'), chatScreen = document.getElementById('chatScreen');
+    const chatBox = document.getElementById('chatBox'), msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn'), attachBtn = document.getElementById('attachBtn');
+    const fileInput = document.getElementById('fileInput'), filePreview = document.getElementById('filePreview');
+    const fileNameEl = document.getElementById('fileName'), cancelFileBtn = document.getElementById('cancelFile');
+    const userNameEl = document.getElementById('userName'), userAvatarEl = document.getElementById('userAvatar');
+    const connEl = document.getElementById('connectionStatus'), loadEl = document.getElementById('loadingMsg');
 
-    // 🎯 DOM Elements
-    const authScreen = document.getElementById('authScreen');
-    const chatScreen = document.getElementById('chatScreen');
-    const loginForm = document.getElementById('loginForm');
-    const signupForm = document.getElementById('signupForm');
-    const chatBox = document.getElementById('chatBox');
-    const msgInput = document.getElementById('msgInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const attachBtn = document.getElementById('attachBtn');
-    const fileInput = document.getElementById('fileInput');
-    const filePreview = document.getElementById('filePreview');
-    const fileNameEl = document.getElementById('fileName');
-    const cancelFileBtn = document.getElementById('cancelFile');
-    const userNameEl = document.getElementById('userName');
-    const userAvatarEl = document.getElementById('userAvatar');
-    const connectionEl = document.getElementById('connectionStatus');
-    const loadingEl = document.getElementById('loadingMsg');
-    const typingEl = document.getElementById('typing');
-
-    let currentUser = null;
-    let encryptionKey = null;
-    let selectedFile = null;
-    let typingTimer;
-
-    // 🔁 Auth State Listener
+    // 👤 Auth State
     auth.onAuthStateChanged(user => {
-      if (user) {
-        currentUser = user;
-        encryptionKey = getEncryptionKey(user.uid);
-        
-        // Update UI
+      if(user){
+        currentUser = user; eKey = getKey(user.uid);
         userNameEl.textContent = user.displayName || user.email.split('@')[0];
-        userAvatarEl.textContent = (user.displayName || user.email)[0].toUpperCase();
-        
-        // Hide auth, show chat
-        authScreen.style.display = 'none';
-        chatScreen.style.display = 'flex';
-        
-        // Load messages
+        userAvatarEl.textContent = (user.displayName||user.email)[0].toUpperCase();
+        authScreen.style.display='none'; chatScreen.style.display='flex';
         loadMessages();
-        
-        // Connection status
-        db.ref('.info/connected').on('value', snap => {
-          connectionEl.textContent = snap.val() ? '🟢 Online • E2E Active' : '🔴 Offline';
-          connectionEl.style.color = snap.val() ? '#0f0' : '#f00';
+        db.ref('.info/connected').on('value', s => {
+          connEl.textContent = s.val()?'🟢 Online • E2E Active':'🔴 Offline';
+          connEl.style.color = s.val()?'#0f0':'#f00';
         });
-        
       } else {
-        currentUser = null;
-        encryptionKey = null;
-        authScreen.style.display = 'flex';
-        chatScreen.style.display = 'none';
-        // Clear chat
-        chatBox.innerHTML = '<div class="system-msg">⚠ Session ended • All local data cleared</div>';
+        currentUser=null; eKey=null; authScreen.style.display='flex'; chatScreen.style.display='none';
+        chatBox.innerHTML='<div class="system-msg">⚠ Session ended • All local data cleared</div>';
       }
     });
 
-    // 🔐 Login
-    document.getElementById('loginBtn').addEventListener('click', () => {
-      const email = document.getElementById('loginEmail').value.trim();
-      const pass = document.getElementById('loginPass').value;
-      const errEl = document.getElementById('loginError');
-      
-      if (!email || !pass) {
-        errEl.textContent = "Email and password required";
-        return;
-      }
-      
-      errEl.textContent = "Authenticating...";
-      auth.signInWithEmailAndPassword(email, pass)
-        .catch(err => {
-          errEl.textContent = err.message.replace('Firebase:', '');
+    // 🔑 Login/Signup
+    document.getElementById('loginBtn').onclick = () => {
+      const e=document.getElementById('loginEmail').value.trim(), p=document.getElementById('loginPass').value;
+      if(!e||!p) return document.getElementById('loginError').textContent="Email & password required";
+      document.getElementById('loginError').textContent="Authenticating...";
+      auth.signInWithEmailAndPassword(e,p).catch(e=>document.getElementById('loginError').textContent=e.message.replace('Firebase: ',''));
+    };
+    document.getElementById('signupBtn').onclick = () => {
+      const e=document.getElementById('signupEmail').value.trim(), p=document.getElementById('signupPass').value;
+      const n=document.getElementById('signupName').value.trim();
+      if(!e||!p||p.length<6) return document.getElementById('signupError').textContent="Valid email & 6+ char password required";
+      document.getElementById('signupError').textContent="Creating identity...";
+      auth.createUserWithEmailAndPassword(e,p).then(u=>u.user.updateProfile({displayName:n||e.split('@')[0]}))
+        .then(()=>db.ref('users/'+auth.currentUser.uid).set({email:e,displayName:n||e.split('@')[0],joined:Date.now()}))
+        .catch(e=>document.getElementById('signupError').textContent=e.message.replace('Firebase: ',''));
+    };
+    document.getElementById('toSignup').onclick=()=>{document.getElementById('loginForm').style.display='none';document.getElementById('signupForm').style.display='block'};
+    document.getElementById('toLogin').onclick=()=>{document.getElementById('signupForm').style.display='none';document.getElementById('loginForm').style.display='block'};
+    document.getElementById('logoutBtn').onclick=()=>auth.signOut();
+
+    // 📤 Send Text (PERMANENT)
+    const sendText = () => {
+      const t = msgInput.value.trim();
+      if(!t||!currentUser) return;
+      db.ref('messages').push({sender:currentUser.uid, senderName:currentUser.displayName||currentUser.email.split('@')[0], content:enc(t,eKey), type:'text', timestamp:Date.now()});
+      msgInput.value=''; msgInput.focus();
+    };
+
+    // 📎 Send File
+    const sendFile = file => {
+      if(!currentUser) return;
+      if(file.size > 10*1024*1024) return alert('Max 10MB allowed');
+      const ref = storage.ref(`uploads/${currentUser.uid}/${Date.now()}_${file.name}`);
+      const tmpId = 'tmp_'+Date.now();
+      chatBox.appendChild(Object.assign(document.createElement('div'), {className:'msg sent encrypted-badge', id:tmpId, innerHTML:`📤 Uploading ${file.name}...<span class="meta">0%</span>`}));
+      ref.put(file).on('state_changed', s=>{
+        const p=Math.round((s.bytesTransferred/s.totalBytes)*100);
+        document.getElementById(tmpId).querySelector('.meta').textContent=p+'%';
+      }, e=>{alert('Upload failed: '+e.message);document.getElementById(tmpId)?.remove()}, ()=>{
+        ref.getDownloadURL().then(url=>{
+          const meta=JSON.stringify({name:file.name,size:file.size,type:file.type,url});
+          db.ref('messages').push({sender:currentUser.uid, senderName:currentUser.displayName||currentUser.email.split('@')[0], content:enc(meta,eKey), type:'file', timestamp:Date.now()});
+          document.getElementById(tmpId)?.remove(); resetFile();
         });
-    });
-
-    // 🔐 Signup
-    document.getElementById('signupBtn').addEventListener('click', () => {
-      const email = document.getElementById('signupEmail').value.trim();
-      const pass = document.getElementById('signupPass').value;
-      const name = document.getElementById('signupName').value.trim();
-      const errEl = document.getElementById('signupError');
-      
-      if (!email || !pass || pass.length < 6) {
-        errEl.textContent = "Valid email & password (6+ chars) required";
-        return;
-      }
-      
-      errEl.textContent = "Creating identity...";
-      auth.createUserWithEmailAndPassword(email, pass)
-        .then(cred => {
-          // Save display name
-          return cred.user.updateProfile({ displayName: name || email.split('@')[0] });
-        })
-        .then(() => {
-          // Save user profile to DB
-          return db.ref('users/' + auth.currentUser.uid).set({
-            email: email,
-            displayName: name || email.split('@')[0],
-            createdAt: Date.now(),
-            lastSeen: Date.now()
-          });
-        })
-        .catch(err => {
-          errEl.textContent = err.message.replace('Firebase:', '');
-        });
-    });
-
-    // 🔄 Toggle forms
-    document.getElementById('toSignup').addEventListener('click', () => {
-      loginForm.style.display = 'none';
-      signupForm.style.display = 'block';
-    });
-    document.getElementById('toLogin').addEventListener('click', () => {
-      signupForm.style.display = 'none';
-      loginForm.style.display = 'block';
-    });
-
-    // 🚪 Logout
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      auth.signOut();
-    });
-
-    // 📤 Send Message (Text)
-    function sendTextMessage() {
-      const text = msgInput.value.trim();
-      if (!text || !currentUser) return;
-
-      // Encrypt
-      const encrypted = encryptMessage(text, encryptionKey);
-      
-      // Push to DB with TTL timestamp
-      db.ref('messages').push({
-        sender: currentUser.uid,
-        senderName: currentUser.displayName || currentUser.email.split('@')[0],
-        content: encrypted,
-        type: 'text',
-        timestamp: Date.now(),
-        expiresAt: Date.now() + (24 * 60 * 60 * 1000) // 24 hours
       });
-      
-      msgInput.value = '';
-      stopTyping();
-      msgInput.focus();
-    }
+    };
 
-    // 📎 File Upload & Send
-    function sendFileMessage(file) {
-      if (!currentUser) return;
-      
-      const storageRef = storage.ref(`uploads/${currentUser.uid}/${Date.now()}_${file.name}`);
-      const uploadTask = storageRef.put(file);
-      
-      // Show uploading state
-      const tempId = 'temp_' + Date.now();
-      addMessageToUI(`📤 Uploading ${file.name}...`, true, Date.now(), tempId, 'file');
-      
-      uploadTask.on('state_changed',
-        null,
-        (error) => {
-          document.getElementById(tempId)?.remove();
-          alert('Upload failed: ' + error.message);
-        },
-        () => {
-          // Get download URL
-          uploadTask.snapshot.ref.getDownloadURL().then(url => {
-            // Encrypt metadata
-            const fileData = JSON.stringify({ name: file.name, size: file.size, type: file.type, url: url });
-            const encrypted = encryptMessage(fileData, encryptionKey);
-            
-            db.ref('messages').push({
-              sender: currentUser.uid,
-              senderName: currentUser.displayName || currentUser.email.split('@')[0],
-              content: encrypted,
-              type: 'file',
-              timestamp: Date.now(),
-              expiresAt: Date.now() + (24 * 60 * 60 * 1000)
-            });
-            
-            // Remove temp message
-            document.getElementById(tempId)?.remove();
-            resetFileInput();
-          });
+    // 🗑 Delete Message (Own only)
+    const deleteMsg = key => {
+      if(confirm('Delete permanently?')) db.ref('messages/'+key).remove();
+    };
+
+    // 📥 Load Messages (PERMANENT)
+    const loadMessages = () => {
+      if(!currentUser) return;
+      loadEl.style.display='block';
+      db.ref('messages').orderByChild('timestamp').limitToLast(100).on('child_added', snap=>{
+        loadEl.style.display='none';
+        const m = snap.val();
+        const decTxt = dec(m.content, eKey);
+        const mine = m.sender === currentUser.uid;
+        const time = new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+        
+        const div = document.createElement('div');
+        div.className = `msg ${mine?'sent':'received'} encrypted-badge`;
+        div.id = snap.key;
+
+        if(m.type==='file'){
+          try{
+            const f = JSON.parse(decTxt);
+            const isImg = f.type.startsWith('image/');
+            div.innerHTML = `
+              ${isImg?`<div class="file-preview"><img src="${f.url}" loading="lazy"></div>`:`<div style="font-size:11px;color:#aaa">📄 ${escapeHtml(f.name)} • ${formatBytes(f.size)}</div>`}
+              <a href="${f.url}" target="_blank" style="color:inherit;text-decoration:none;font-weight:bold;display:block;margin-top:6px">${isImg?'🖼 View Image':'⬇ Download'}</a>
+              <span class="meta">${time} • 🔒 Encrypted</span>
+            `;
+          }catch(e){ div.innerHTML=`<span class="meta">⚠ File metadata corrupt</span>`; }
+        } else {
+          div.innerHTML = `${escapeHtml(decTxt)}<span class="meta">${time}</span>`;
         }
-      );
-    }
 
-    // 🗑 Reset file input
-    function resetFileInput() {
-      selectedFile = null;
-      fileInput.value = '';
-      filePreview.style.display = 'none';
-      fileNameEl.textContent = '';
-    }
+        if(mine){
+          const del = document.createElement('span'); del.className='delete-btn'; del.innerHTML='🗑';
+          del.onclick = ()=>deleteMsg(snap.key); div.appendChild(del);
+        }
+        chatBox.appendChild(div); chatBox.scrollTop = chatBox.scrollHeight;
+      });
+    };
 
-    // 📥 Load & Decrypt Messages
-    function loadMessages() {
-      if (!currentUser) return;
-      
-      loadingEl.style.display = 'block';
-      
-      // Query: only messages not expired
-      const now = Date.now();
-      db.ref('messages').orderByChild('expiresAt').startAt(now).limitToLast(50)
-        .on('child_added', snapshot => {
-          loadingEl.style.display = 'none';
-          const msg = snapshot.val();
-          
-          // Skip if expired (client-side safety)
-          if (msg.expiresAt < now) return;
-          
-          // Decrypt content
-          const decrypted = decryptMessage(msg.content, encryptionKey);
-          const isMine = msg.sender === currentUser.uid;
-          
-          if (msg.type === 'text') {
-            addMessageToUI(decrypted, isMine, msg.timestamp, snapshot.key);
-          } else if (msg.type === 'file') {
-            try {
-              const fileData = JSON.parse(decrypted);
-              addFileMessageToUI(fileData, isMine, msg.timestamp, snapshot.key);
-            } catch(e) {
-              addMessageToUI("⚠ File metadata corrupted", isMine, msg.timestamp, snapshot.key);
-            }
-          }
-        });
-    }
-
-    // 💬 Add Text Message to UI
-    function addMessageToUI(text, isSent, timestamp, id = null, type = 'text') {
-      const div = document.createElement('div');
-      div.className = `msg ${isSent ? 'sent' : 'received'} encrypted-badge`;
-      if (id) div.id = id;
-      
-      const time = new Date(timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-      const safeText = escapeHtml(text);
-      
-      div.innerHTML = `
-        ${safeText}
-        <span class="meta">${time} ${isSent ? '✓✓' : ''}</span>
-      `;
-      
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // 📁 Add File Message to UI
-    function addFileMessageToUI(fileData, isSent, timestamp, id = null) {
-      const div = document.createElement('div');
-      div.className = `msg ${isSent ? 'sent' : 'received'} encrypted-badge`;
-      if (id) div.id = id;
-      
-      const time = new Date(timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-      const isImage = fileData.type.startsWith('image/');
-      
-      let preview = '';
-      if (isImage) {
-        preview = `<div class="file-preview"><img src="${fileData.url}" alt="encrypted" onerror="this.parentElement.innerHTML='<div style=\'padding:20px;text-align:center;color:#666\'>🖼 Preview unavailable</div>'"></div>`;
-      } else {
-        preview = `<div class="file-name">📄 ${escapeHtml(fileData.name)} • ${formatBytes(fileData.size)}</div>`;
-      }
-      
-      div.innerHTML = `
-        ${preview}
-        <div style="margin-top:6px">
-          <a href="${fileData.url}" target="_blank" style="color:inherit;text-decoration:none;font-weight:bold">
-            ${isImage ? '🖼 View Image' : '⬇ Download File'}
-          </a>
-        </div>
-        <span class="meta">${time} • 🔒 Encrypted</span>
-      `;
-      
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // 🔤 Helper: Format bytes
-    function formatBytes(bytes) {
-      if (bytes === 0) return '0 B';
-      const k = 1024;
-      const sizes = ['B','KB','MB','GB'];
-      const i = Math.floor(Math.log(bytes) / Math.log(k));
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-    }
-
-    // 🔒 XSS Protection
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    // ⌨️ Event Listeners
-    sendBtn.addEventListener('click', sendTextMessage);
-    msgInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') sendTextMessage();
-    });
-
-    // 📎 File Attach
-    attachBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      
-      // Limit: 10MB
-      if (file.size > 10 * 1024 * 1024) {
-        alert('File too large (max 10MB)');
-        resetFileInput();
-        return;
-      }
-      
-      selectedFile = file;
-      fileNameEl.textContent = file.name;
-      filePreview.style.display = 'block';
-    });
-    
-    cancelFileBtn.addEventListener('click', resetFileInput);
-    
-    // Send file on button click if file selected
-    sendBtn.addEventListener('click', () => {
-      if (selectedFile) {
-        sendFileMessage(selectedFile);
-      }
-    });
-
-    // ⌨️ Typing Indicator (basic)
-    msgInput.addEventListener('input', () => {
-      if (!currentUser) return;
-      // In production: implement real typing indicator via /typing/{userId}
-      clearTimeout(typingTimer);
-      typingEl.style.display = 'block';
-      typingTimer = setTimeout(() => {
-        typingEl.style.display = 'none';
-      }, 2000);
-    });
-
-    function stopTyping() {
-      typingEl.style.display = 'none';
-    }
-
-    // 🎉 Welcome
-    setTimeout(() => {
-      if (currentUser) {
-        addMessageToUI("🔐 Secure channel established • E2E AES-256 • Messages expire in 24h", false, Date.now());
-      }
-    }, 800);
-
-    // 🧹 Cleanup
-    window.addEventListener('beforeunload', () => {
-      if (currentUser) {
-        db.ref('users/' + currentUser.uid + '/lastSeen').set(Date.now());
-      }
-    });
+    const resetFile = ()=>{selectedFile=null;fileInput.value='';filePreview.style.display='none';fileNameEl.textContent=''};
+    sendBtn.onclick = ()=> selectedFile ? sendFile(selectedFile) : sendText();
+    msgInput.onkeydown = e=>{if(e.key==='Enter')sendText()};
+    attachBtn.onclick = ()=>fileInput.click();
+    fileInput.onchange = e=>{
+      if(e.target.files[0]){selectedFile=e.target.files[0];fileNameEl.textContent=selectedFile.name;filePreview.style.display='block'}
+    };
+    cancelFileBtn.onclick = resetFile;
   </script>
 </body>
 </html>
