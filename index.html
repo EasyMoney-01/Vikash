@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nositelinkssearchbox" />
+  <title>DARK SHADOW</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #FF0000;
+      --dark-red: #CC0000;
+      --darker-red: #880000;
+      --black: #000000;
+      --bg: #000000;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--red);
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ── Red edge glow ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 80px 20px rgba(255,0,0,0.35),
+                  inset 0 0 160px 40px rgba(200,0,0,0.15);
+    }
+
+    /* ── Binary rain canvas ── */
+    #matrix-canvas {
+      position: fixed; inset: 0; z-index: 1;
+      pointer-events: none;
+      opacity: 0.18;
+    }
+
+    /* ── Particle canvas ── */
+    #spark-canvas {
+      position: fixed; inset: 0; z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ── Main wrapper ── */
+    #app {
+      position: relative; z-index: 10;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 12px 24px;
+    }
+
+    /* ── Skull container ── */
+    #skull-wrap {
+      position: relative;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #skull-svg {
+      width: 90px; height: 90px;
+      filter: drop-shadow(0 0 12px #FF0000) drop-shadow(0 0 28px #CC0000);
+      animation: skullPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes skullPulse {
+      0%, 100% { filter: drop-shadow(0 0 12px #FF0000) drop-shadow(0 0 28px #CC0000); transform: scale(1); }
+      50%       { filter: drop-shadow(0 0 22px #FF0000) drop-shadow(0 0 55px #FF0000) drop-shadow(0 0 80px #880000); transform: scale(1.06); }
+    }
+
+    /* ── Title ── */
+    #title {
+      font-size: clamp(1.6rem, 7vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #FF0000;
+      text-shadow: 0 0 8px #FF0000, 0 0 20px #CC0000, 0 0 40px #880000;
+      margin-top: 10px;
+      position: relative;
+      animation: neonFlicker 5s infinite;
+    }
+
+    @keyframes neonFlicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+        text-shadow: 0 0 8px #FF0000, 0 0 20px #CC0000, 0 0 40px #880000;
+        opacity: 1;
+      }
+      20%, 24%, 55% { opacity: 0.6; text-shadow: none; }
+    }
+
+    #title.glitch {
+      animation: glitchAnim 0.5s steps(2, end) forwards, neonFlicker 5s infinite;
+    }
+
+    @keyframes glitchAnim {
+      0%   { transform: translate(0); clip-path: none; }
+      10%  { transform: translate(-4px, 2px); clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%); color: #ff4444; }
+      20%  { transform: translate(4px, -2px); clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%); color: #ff0000; }
+      30%  { transform: translate(-3px, 1px); clip-path: none; color: #cc0000; }
+      40%  { transform: translate(3px, -1px); }
+      50%  { transform: translate(-2px, 3px); clip-path: polygon(0 10%, 100% 10%, 100% 30%, 0 30%); }
+      60%  { transform: translate(2px, -3px); }
+      70%  { transform: translate(-1px, 2px); clip-path: polygon(0 70%, 100% 70%, 100% 90%, 0 90%); color: #ff6666; }
+      80%  { transform: translate(1px, -1px); clip-path: none; }
+      90%  { transform: translate(0, 2px); }
+      100% { transform: translate(0); clip-path: none; color: #FF0000; }
+    }
+
+    /* ── Terminal box ── */
+    #terminal {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(0,0,0,0.85);
+      border: 1px solid #330000;
+      border-radius: 4px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      min-height: 110px;
+      font-size: clamp(0.65rem, 2.5vw, 0.78rem);
+      color: #FF0000;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    #terminal::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(255,0,0,0.25), inset 0 0 8px rgba(255,0,0,0.06);
+      pointer-events: none;
+    }
+
+    .term-line { display: block; white-space: pre; }
+    .term-cursor {
+      display: inline-block;
+      width: 8px; height: 1em;
+      background: #FF0000;
+      animation: blink 0.8s step-end infinite;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* ── Password section ── */
+    #pw-section {
+      width: 100%; max-width: 360px;
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #small-skull {
+      width: 34px; height: 34px;
+      filter: drop-shadow(0 0 6px #FF0000);
+    }
+
+    #pw-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      color: #CC0000;
+      text-shadow: 0 0 6px #FF0000;
+    }
+
+    #pw-display {
+      width: 100%;
+      background: #000;
+      border: 2px solid #FF0000;
+      border-radius: 4px;
+      box-shadow: 0 0 12px rgba(255,0,0,0.55), inset 0 0 8px rgba(255,0,0,0.1);
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 1.4rem;
+      letter-spacing: 0.3em;
+      color: #FF0000;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: box-shadow 0.2s;
+    }
+
+    #pw-display.flash-wrong {
+      box-shadow: 0 0 30px #FF0000, inset 0 0 20px rgba(255,0,0,0.35);
+      border-color: #FF0000;
+    }
+
+    #status-msg {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    /* ── Keypad ── */
+    #keypad-wrapper {
+      width: 100%;
+      max-width: 360px;
+      margin-top: 6px;
+    }
+
+    #keypad-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .kpad-tab {
+      flex: 1;
+      background: #0a0000;
+      border: 1.5px solid #660000;
+      border-radius: 4px;
+      color: #CC0000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 0;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+
+    .kpad-tab.active {
+      background: #1a0000;
+      border-color: #FF0000;
+      color: #FF0000;
+      box-shadow: 0 0 8px rgba(255,0,0,0.4);
+    }
+
+    #keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .key-grid-10 { grid-template-columns: repeat(10, 1fr); gap: 5px; }
+    .key-grid-7  { grid-template-columns: repeat(7, 1fr);  gap: 5px; }
+
+    .key-btn {
+      background: #0a0000;
+      border: 2px solid #CC0000;
+      border-radius: 6px;
+      color: #FF0000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: clamp(0.75rem, 3vw, 1.05rem);
+      font-weight: 700;
+      padding: 12px 0;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(204,0,0,0.4), inset 0 0 4px rgba(255,0,0,0.05);
+      transition: transform 0.08s, box-shadow 0.08s, background 0.08s;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      letter-spacing: 0.05em;
+    }
+
+    .key-btn.key-wide {
+      grid-column: span 2;
+    }
+
+    .key-btn:active, .key-btn.pressed {
+      background: #FF0000;
+      color: #000;
+      box-shadow: 0 0 22px #FF0000, 0 0 40px #CC0000;
+      transform: scale(0.93);
+    }
+
+    @keyframes scanMove {
+      0% { background-position: -100% 0; transform: scaleX(0); opacity: 0; }
+      10% { opacity: 0.7; transform: scaleX(1); }
+      90% { opacity: 0.7; transform: scaleX(1); }
+      100% { background-position: 200% 0; transform: scaleX(0); opacity: 0; }
+    }
+
+    /* ── Shake animation ── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      10%      { transform: translateX(-10px); }
+      20%      { transform: translateX(10px); }
+      30%      { transform: translateX(-8px); }
+      40%      { transform: translateX(8px); }
+      50%      { transform: translateX(-6px); }
+      60%      { transform: translateX(6px); }
+      70%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+      90%      { transform: translateX(-2px); }
+    }
+
+    #app.shake { animation: shake 0.55s ease forwards; }
+
+    /* ── Red full-screen flash overlay ── */
+    #flash-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(255,0,0,0);
+      pointer-events: none;
+      transition: background 0.05s;
+    }
+    #flash-overlay.on { background: rgba(255,0,0,0.22); }
+
+    /* ── Lockout screen ── */
+    #lockout-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 8000;
+      background: #000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+    #lockout-screen.active { display: flex; }
+
+    #lockout-title {
+      font-size: clamp(1.1rem, 5vw, 1.8rem);
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 16px #FF0000;
+      animation: glitchAnim 1s steps(2, end) infinite;
+    }
+
+    #lockout-timer {
+      font-size: clamp(2rem, 10vw, 4rem);
+      color: #CC0000;
+      margin-top: 24px;
+      text-shadow: 0 0 20px #FF0000;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+    }
+
+    #lockout-sub {
+      margin-top: 14px;
+      font-size: 0.75rem;
+      color: #660000;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── CONNECTION TERMINATED screen ── */
+    #terminated-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 9000;
+      background: #000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    #terminated-screen.active { display: flex; }
+
+    #terminated-screen::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255,0,0,0.05) 2px,
+        rgba(255,0,0,0.05) 4px
+      );
+      animation: scanMoveVert 4s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanMoveVert {
+      from { background-position: 0 0; }
+      to   { background-position: 0 100px; }
+    }
+
+    #terminated-title {
+      font-size: clamp(1.1rem, 5.5vw, 2rem);
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 20px #FF0000, 0 0 40px #CC0000;
+      animation: glitchAnim 0.4s steps(2, end) infinite;
+      position: relative; z-index: 1;
+    }
+
+    #terminated-sub {
+      margin-top: 18px;
+      font-size: clamp(0.7rem, 3vw, 0.9rem);
+      color: #AA0000;
+      letter-spacing: 0.08em;
+      position: relative; z-index: 1;
+    }
+
+    /* ── ACCESS GRANTED overlay ── */
+    #granted-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 8500;
+      background: #000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #granted-screen.active { display: flex; }
+
+    #granted-text {
+      font-size: clamp(1.4rem, 7vw, 2.5rem);
+      font-weight: 900;
+      color: #00FF00;
+      letter-spacing: 0.18em;
+      text-shadow: 0 0 20px #00FF00, 0 0 40px #00CC00;
+      animation: neonGreen 0.8s ease infinite alternate;
+    }
+    @keyframes neonGreen {
+      from { text-shadow: 0 0 10px #00FF00, 0 0 25px #00CC00; }
+      to   { text-shadow: 0 0 25px #00FF00, 0 0 60px #00FF00, 0 0 80px #00AA00; }
+    }
+
+    /* ── Scrollbar ── */
+    #app::-webkit-scrollbar { width: 4px; }
+    #app::-webkit-scrollbar-track { background: #000; }
+    #app::-webkit-scrollbar-thumb { background: #440000; border-radius: 2px; }
+
+    @media (max-height: 680px) {
+      #skull-svg { width: 60px; height: 60px; }
+      #title { font-size: 1.4rem; margin-top: 6px; }
+      #terminal { margin-top: 10px; min-height: 90px; }
+      .key-btn { padding: 11px 0; }
+    }
+  </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FF0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DARK SHADOW">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cellipse cx='50' cy='42' rx='30' ry='28' fill='%23FF0000'/%3E%3Cellipse cx='38' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Cellipse cx='62' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Crect x='32' y='65' width='36' height='16' rx='3' fill='%23FF0000'/%3E%3Crect x='38' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='48' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='58' y='65' width='5' height='16' fill='%23000'/%3E%3Cellipse cx='50' cy='55' rx='4' ry='5' fill='%23000'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Canvases -->
+<canvas id="matrix-canvas"></canvas>
+<canvas id="spark-canvas"></canvas>
+
+<!-- Flash overlay -->
+<div id="flash-overlay"></div>
+
+<!-- Lockout screen -->
+<div id="lockout-screen">
+  <div id="lockout-title">SYSTEM LOCKED</div>
+  <div id="lockout-timer">30:00</div>
+  <div id="lockout-sub">TRY AGAIN IN — MAXIMUM ATTEMPTS EXCEEDED</div>
+</div>
+
+<!-- CONNECTION TERMINATED screen -->
+<div id="terminated-screen">
+  <div id="terminated-title">CONNECTION TERMINATED</div>
+  <div id="terminated-sub">You have been logged in from another device</div>
+</div>
+
+<!-- ACCESS GRANTED screen -->
+<div id="granted-screen">
+  <div id="granted-text">ACCESS GRANTED</div>
+</div>
+
+<!-- Main app -->
+<div id="app">
+
+  <!-- Skull -->
+  <div id="skull-wrap">
+    <svg id="skull-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Skull dome -->
+      <path d="M50 5 C20 5, 4 28, 4 52 C4 68, 12 80, 26 87 L26 100 L74 100 L74 87 C88 80, 96 68, 96 52 C96 28, 80 5, 50 5 Z"
+            fill="#1a0000" stroke="#FF0000" stroke-width="2.5"/>
+      <!-- Left eye socket -->
+      <ellipse cx="33" cy="50" rx="13" ry="14" fill="#000000" stroke="#CC0000" stroke-width="1.5"/>
+      <!-- Right eye socket -->
+      <ellipse cx="67" cy="50" rx="13" ry="14" fill="#000000" stroke="#CC0000" stroke-width="1.5"/>
+      <!-- Eye glows -->
+      <ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.75">
+        <animate attributeName="opacity" values="0.75;0.2;0.75" dur="2s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.75">
+        <animate attributeName="opacity" values="0.75;0.2;0.75" dur="2s" repeatCount="indefinite"/>
+      </ellipse>
+      <!-- Nose cavity -->
+      <path d="M45 64 L50 58 L55 64 L53 70 L47 70 Z" fill="#000" stroke="#880000" stroke-width="1"/>
+      <!-- Teeth row -->
+      <rect x="28" y="87" width="8"  height="13" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="39" y="87" width="8"  height="15" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="50" y="87" width="8"  height="15" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="61" y="87" width="8"  height="13" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <!-- Jaw base -->
+      <line x1="26" y1="87" x2="74" y2="87" stroke="#FF0000" stroke-width="1.8"/>
+      <!-- Crack detail -->
+      <polyline points="50,5 52,20 49,30 53,40" fill="none" stroke="#CC0000" stroke-width="1" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <div id="scan-line" style="width:100%;max-width:320px;height:2px;background:linear-gradient(90deg,transparent,#FF0000,transparent);margin:4px auto 0;animation:scanMove 2s linear infinite;opacity:0.7;"></div>
+
+  <!-- Title -->
+  <div id="title">DARK SHADOW</div>
+
+  <!-- Terminal -->
+  <div id="terminal" aria-live="polite"></div>
+
+  <!-- Password section -->
+  <div id="pw-section">
+    <svg id="small-skull" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 5 C20 5, 4 28, 4 52 C4 68, 12 80, 26 87 L26 100 L74 100 L74 87 C88 80, 96 68, 96 52 C96 28, 80 5, 50 5 Z"
+            fill="#1a0000" stroke="#FF0000" stroke-width="3"/>
+      <ellipse cx="33" cy="50" rx="13" ry="14" fill="#000" stroke="#CC0000" stroke-width="2"/>
+      <ellipse cx="67" cy="50" rx="13" ry="14" fill="#000" stroke="#CC0000" stroke-width="2"/>
+      <ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.8"/>
+      <ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.8"/>
+      <path d="M45 64 L50 58 L55 64 L53 70 L47 70 Z" fill="#000" stroke="#880000" stroke-width="1.5"/>
+      <rect x="28" y="87" width="8"  height="13" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+      <rect x="39" y="87" width="8"  height="15" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+      <rect x="50" y="87" width="8"  height="15" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+      <rect x="61" y="87" width="8"  height="13" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+      <line x1="26" y1="87" x2="74" y2="87" stroke="#FF0000" stroke-width="2"/>
+    </svg>
+
+    <div id="pw-label">ENTER PASSWORD</div>
+    <div id="pw-display" role="status" aria-label="Password dots"></div>
+    <div id="caps-indicator" style="display:none;font-size:0.65rem;color:#880000;letter-spacing:2px;margin-top:2px;">⚠ CAPS LOCK ON</div>
+    <div id="status-msg"></div>
+
+    <!-- Keypad -->
+    <div id="keypad-wrapper">
+      <!-- Tab switcher -->
+      <div id="keypad-tabs">
+        <button class="kpad-tab active" data-tab="num">123</button>
+        <button class="kpad-tab" data-tab="alpha">ABC</button>
+        <button class="kpad-tab" data-tab="sym">!@#</button>
+      </div>
+
+      <!-- Numbers panel -->
+      <div id="keypad" class="kpad-panel" data-panel="num" role="group" aria-label="Numeric keypad">
+        <button class="key-btn" data-val="1">1</button>
+        <button class="key-btn" data-val="2">2</button>
+        <button class="key-btn" data-val="3">3</button>
+        <button class="key-btn" data-val="4">4</button>
+        <button class="key-btn" data-val="5">5</button>
+        <button class="key-btn" data-val="6">6</button>
+        <button class="key-btn" data-val="7">7</button>
+        <button class="key-btn" data-val="8">8</button>
+        <button class="key-btn" data-val="9">9</button>
+        <button class="key-btn" data-val="DEL">DEL</button>
+        <button class="key-btn" data-val="0">0</button>
+        <button class="key-btn" data-val="CONFIRM">&#10003;</button>
+      </div>
+
+      <!-- Letters panel (hidden by default) -->
+      <div id="keypad-alpha" class="kpad-panel" data-panel="alpha" role="group" aria-label="Letter keypad" style="display:none;grid-template-columns:repeat(9,1fr);gap:5px;">
+        <button class="key-btn" data-val="Q" style="padding:8px 0;font-size:0.72rem;">Q</button>
+        <button class="key-btn" data-val="W" style="padding:8px 0;font-size:0.72rem;">W</button>
+        <button class="key-btn" data-val="E" style="padding:8px 0;font-size:0.72rem;">E</button>
+        <button class="key-btn" data-val="R" style="padding:8px 0;font-size:0.72rem;">R</button>
+        <button class="key-btn" data-val="T" style="padding:8px 0;font-size:0.72rem;">T</button>
+        <button class="key-btn" data-val="Y" style="padding:8px 0;font-size:0.72rem;">Y</button>
+        <button class="key-btn" data-val="U" style="padding:8px 0;font-size:0.72rem;">U</button>
+        <button class="key-btn" data-val="I" style="padding:8px 0;font-size:0.72rem;">I</button>
+        <button class="key-btn" data-val="O" style="padding:8px 0;font-size:0.72rem;">O</button>
+        <button class="key-btn" data-val="P" style="padding:8px 0;font-size:0.72rem;">P</button>
+        <button class="key-btn" data-val="A" style="padding:8px 0;font-size:0.72rem;">A</button>
+        <button class="key-btn" data-val="S" style="padding:8px 0;font-size:0.72rem;">S</button>
+        <button class="key-btn" data-val="D" style="padding:8px 0;font-size:0.72rem;">D</button>
+        <button class="key-btn" data-val="F" style="padding:8px 0;font-size:0.72rem;">F</button>
+        <button class="key-btn" data-val="G" style="padding:8px 0;font-size:0.72rem;">G</button>
+        <button class="key-btn" data-val="H" style="padding:8px 0;font-size:0.72rem;">H</button>
+        <button class="key-btn" data-val="J" style="padding:8px 0;font-size:0.72rem;">J</button>
+        <button class="key-btn" data-val="K" style="padding:8px 0;font-size:0.72rem;">K</button>
+        <button class="key-btn" data-val="L" style="padding:8px 0;font-size:0.72rem;">L</button>
+        <button class="key-btn" data-val="Z" style="padding:8px 0;font-size:0.72rem;">Z</button>
+        <button class="key-btn" data-val="X" style="padding:8px 0;font-size:0.72rem;">X</button>
+        <button class="key-btn" data-val="C" style="padding:8px 0;font-size:0.72rem;">C</button>
+        <button class="key-btn" data-val="V" style="padding:8px 0;font-size:0.72rem;">V</button>
+        <button class="key-btn" data-val="B" style="padding:8px 0;font-size:0.72rem;">B</button>
+        <button class="key-btn" data-val="N" style="padding:8px 0;font-size:0.72rem;">N</button>
+        <button class="key-btn" data-val="M" style="padding:8px 0;font-size:0.72rem;">M</button>
+        <button class="key-btn" data-val="DEL" style="padding:8px 0;font-size:0.72rem;">DEL</button>
+        <button class="key-btn" data-val="a" style="padding:8px 0;font-size:0.72rem;">a</button>
+        <button class="key-btn" data-val="b" style="padding:8px 0;font-size:0.72rem;">b</button>
+        <button class="key-btn" data-val="c" style="padding:8px 0;font-size:0.72rem;">c</button>
+        <button class="key-btn" data-val="d" style="padding:8px 0;font-size:0.72rem;">d</button>
+        <button class="key-btn" data-val="e" style="padding:8px 0;font-size:0.72rem;">e</button>
+        <button class="key-btn" data-val="f" style="padding:8px 0;font-size:0.72rem;">f</button>
+        <button class="key-btn" data-val="g" style="padding:8px 0;font-size:0.72rem;">g</button>
+        <button class="key-btn" data-val="h" style="padding:8px 0;font-size:0.72rem;">h</button>
+        <button class="key-btn" data-val="i" style="padding:8px 0;font-size:0.72rem;">i</button>
+        <button class="key-btn" data-val="j" style="padding:8px 0;font-size:0.72rem;">j</button>
+        <button class="key-btn" data-val="k" style="padding:8px 0;font-size:0.72rem;">k</button>
+        <button class="key-btn" data-val="l" style="padding:8px 0;font-size:0.72rem;">l</button>
+        <button class="key-btn" data-val="m" style="padding:8px 0;font-size:0.72rem;">m</button>
+        <button class="key-btn" data-val="n" style="padding:8px 0;font-size:0.72rem;">n</button>
+        <button class="key-btn" data-val="o" style="padding:8px 0;font-size:0.72rem;">o</button>
+        <button class="key-btn" data-val="p" style="padding:8px 0;font-size:0.72rem;">p</button>
+        <button class="key-btn" data-val="q" style="padding:8px 0;font-size:0.72rem;">q</button>
+        <button class="key-btn" data-val="r" style="padding:8px 0;font-size:0.72rem;">r</button>
+        <button class="key-btn" data-val="s" style="padding:8px 0;font-size:0.72rem;">s</button>
+        <button class="key-btn" data-val="t" style="padding:8px 0;font-size:0.72rem;">t</button>
+        <button class="key-btn" data-val="u" style="padding:8px 0;font-size:0.72rem;">u</button>
+        <button class="key-btn" data-val="v" style="padding:8px 0;font-size:0.72rem;">v</button>
+        <button class="key-btn" data-val="w" style="padding:8px 0;font-size:0.72rem;">w</button>
+        <button class="key-btn" data-val="x" style="padding:8px 0;font-size:0.72rem;">x</button>
+        <button class="key-btn" data-val="y" style="padding:8px 0;font-size:0.72rem;">y</button>
+        <button class="key-btn" data-val="z" style="padding:8px 0;font-size:0.72rem;">z</button>
+        <button class="key-btn" data-val="CONFIRM" style="padding:8px 0;font-size:0.72rem;">&#10003;</button>
+      </div>
+
+      <!-- Symbols panel (hidden by default) -->
+      <div id="keypad-sym" class="kpad-panel" data-panel="sym" role="group" aria-label="Symbol keypad" style="display:none;grid-template-columns:repeat(6,1fr);gap:6px;">
+        <button class="key-btn" data-val="@" style="padding:12px 0;">@</button>
+        <button class="key-btn" data-val="#" style="padding:12px 0;">#</button>
+        <button class="key-btn" data-val="!" style="padding:12px 0;">!</button>
+        <button class="key-btn" data-val="$" style="padding:12px 0;">$</button>
+        <button class="key-btn" data-val="%" style="padding:12px 0;">%</button>
+        <button class="key-btn" data-val="&" style="padding:12px 0;">&amp;</button>
+        <button class="key-btn" data-val="*" style="padding:12px 0;">*</button>
+        <button class="key-btn" data-val="-" style="padding:12px 0;">-</button>
+        <button class="key-btn" data-val="_" style="padding:12px 0;">_</button>
+        <button class="key-btn" data-val="+" style="padding:12px 0;">+</button>
+        <button class="key-btn" data-val="=" style="padding:12px 0;">=</button>
+        <button class="key-btn" data-val="?" style="padding:12px 0;">?</button>
+        <button class="key-btn" data-val="." style="padding:12px 0;">.</button>
+        <button class="key-btn" data-val="," style="padding:12px 0;">,</button>
+        <button class="key-btn" data-val="/" style="padding:12px 0;">/</button>
+        <button class="key-btn" data-val=":" style="padding:12px 0;">:</button>
+        <button class="key-btn" data-val=";" style="padding:12px 0;">;</button>
+        <button class="key-btn" data-val="^" style="padding:12px 0;">^</button>
+        <button class="key-btn" data-val="DEL" style="padding:12px 0;font-size:0.7rem;grid-column:span 2;">DEL</button>
+        <button class="key-btn" data-val="CONFIRM" style="padding:12px 0;grid-column:span 2;">&#10003;</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════
+     HTTPS ENFORCEMENT
+  ══════════════════════════════════════════════════ */
+  if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    location.replace('https:' + location.href.substring(5));
+  }
+
+  /* ══════════════════════════════════════════════════
+     FIREBASE INIT
+  ══════════════════════════════════════════════════ */
+  const firebaseConfig = {
+    apiKey: "AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
+    authDomain: "social-media-d6560.firebaseapp.com",
+    databaseURL: "https://social-media-d6560-default-rtdb.firebaseio.com",
+    projectId: "social-media-d6560",
+    storageBucket: "social-media-d6560.firebasestorage.app",
+    messagingSenderId: "1087459690036",
+    appId: "1:1087459690036:web:2619a9f8b48e05d561ec61"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  /* ══════════════════════════════════════════════════
+     ANTI-DEBUGGING
+  ══════════════════════════════════════════════════ */
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    const k = e.key, c = e.ctrlKey, s = e.shiftKey;
+    if (k === 'F12' || (c && s && (k === 'I' || k === 'i' || k === 'J' || k === 'j' || k === 'C' || k === 'c')) || (c && (k === 'U' || k === 'u' || k === 'S' || k === 's'))) {
+      e.preventDefault(); e.stopPropagation(); return false;
+    }
+  }, true);
+
+  let _dbgTimer = setInterval(() => {
+    const t0 = performance.now();
+    debugger; // eslint-disable-line no-debugger
+    if (performance.now() - t0 > 100) location.reload();
+  }, 4000);
+
+  setInterval(() => {
+    try { console.clear(); } catch(_) {}
+  }, 1000);
+
+  const _devCheck = setInterval(() => {
+    if (location.protocol === 'file:') return; // file:// pe disable
+    const w = window.outerWidth - window.innerWidth;
+    const h = window.outerHeight - window.innerHeight;
+    if (w > 160 || h > 160) {
+      document.body.innerHTML = '';
+      document.title = '';
+      clearInterval(_devCheck);
+      clearInterval(_dbgTimer);
+    }
+  }, 1500);
+
+  /* ══════════════════════════════════════════════════
+     SHA-256 UTILITY
+  ══════════════════════════════════════════════════ */
+  async function sha256(msg) {
+    const buf = new TextEncoder().encode(msg);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* ══════════════════════════════════════════════════
+     REFERENCE HASHES (computed at runtime, never stored as plaintext)
+  ══════════════════════════════════════════════════ */
+  let REAL_HASH = null, DECOY_HASH = null;
+  async function initHashes() {
+    REAL_HASH  = await sha256('Vikash229111198');
+    DECOY_HASH = await sha256('Vikash229111198@');
+  }
+
+  /* ══════════════════════════════════════════════════
+     DEVICE FINGERPRINT + SESSION
+  ══════════════════════════════════════════════════ */
+  async function deviceFingerprint() {
+    const raw = [screen.width, screen.height, screen.colorDepth, navigator.language, navigator.userAgent].join('|');
+    return sha256(raw);
+  }
+
+  function generateUUID() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+
+  const LOCAL_KEY_TOKEN    = '_ds_tok';
+  const LOCAL_KEY_LOCKOUT  = '_ds_lck';
+  const LOCAL_KEY_ATTEMPTS = '_ds_att';
+
+  function encB64(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch(_) { return s; } }
+  function decB64(s) { try { return decodeURIComponent(escape(atob(s))); } catch(_) { return s; } }
+
+  /* ══════════════════════════════════════════════════
+     LOCKOUT SYSTEM
+  ══════════════════════════════════════════════════ */
+  const MAX_ATTEMPTS = 5;
+  const LOCKOUT_DURATION = 30 * 60 * 1000; // 30 min ms
+
+  function getLockoutData() {
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY_LOCKOUT);
+      if (!raw) return null;
+      return JSON.parse(decB64(raw));
+    } catch(_) { return null; }
+  }
+
+  function setLockoutData(data) {
+    localStorage.setItem(LOCAL_KEY_LOCKOUT, encB64(JSON.stringify(data)));
+  }
+
+  function getAttempts() {
+    try { return parseInt(decB64(localStorage.getItem(LOCAL_KEY_ATTEMPTS) || encB64('0')), 10) || 0; }
+    catch(_) { return 0; }
+  }
+
+  function setAttempts(n) {
+    localStorage.setItem(LOCAL_KEY_ATTEMPTS, encB64(String(n)));
+  }
+
+  function clearAttempts() {
+    localStorage.removeItem(LOCAL_KEY_ATTEMPTS);
+    localStorage.removeItem(LOCAL_KEY_LOCKOUT);
+  }
+
+  let lockoutInterval = null;
+
+  function checkAndShowLockout() {
+    const data = getLockoutData();
+    if (!data) return false;
+    const remaining = data.until - Date.now();
+    if (remaining <= 0) { clearAttempts(); return false; }
+    showLockout(remaining);
+    return true;
+  }
+
+  function showLockout(remainingMs) {
+    const ls = document.getElementById('lockout-screen');
+    ls.classList.add('active');
+    if (lockoutInterval) clearInterval(lockoutInterval);
+
+    function updateTimer(ms) {
+      const m = Math.floor(ms / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      document.getElementById('lockout-timer').textContent =
+        String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    updateTimer(remainingMs);
+    lockoutInterval = setInterval(() => {
+      const data = getLockoutData();
+      if (!data) { clearInterval(lockoutInterval); ls.classList.remove('active'); return; }
+      const left = data.until - Date.now();
+      if (left <= 0) {
+        clearInterval(lockoutInterval);
+        clearAttempts();
+        ls.classList.remove('active');
+        setStatus('');
+      } else {
+        updateTimer(left);
+      }
+    }, 1000);
+  }
+
+  /* ══════════════════════════════════════════════════
+     MATRIX / BINARY RAIN CANVAS
+  ══════════════════════════════════════════════════ */
+  (function initMatrix() {
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    let cols, drops;
+    const charSet = '01';
+    const fontSize = 13;
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      cols = Math.floor(canvas.width / fontSize);
+      drops = new Array(cols).fill(0).map(() => Math.random() * -100);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FF0000';
+      ctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < cols; i++) {
+        const ch = charSet[Math.floor(Math.random() * charSet.length)];
+        ctx.fillStyle = Math.random() > 0.92 ? '#FF4444' : '#880000';
+        ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 55);
+  })();
+
+  /* ══════════════════════════════════════════════════
+     SPARK / PARTICLE CANVAS
+  ══════════════════════════════════════════════════ */
+  (function initSparks() {
+    const canvas = document.getElementById('spark-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function getSkullCenter() {
+      const sk = document.getElementById('skull-svg');
+      if (!sk) return { x: window.innerWidth / 2, y: 80 };
+      const r = sk.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    function spawnParticle() {
+      const c = getSkullCenter();
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.5 + Math.random() * 2.5;
+      particles.push({
+        x: c.x + (Math.random() - 0.5) * 40,
+        y: c.y + (Math.random() - 0.5) * 40,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1,
+        life: 1,
+        decay: 0.012 + Math.random() * 0.022,
+        size: 1 + Math.random() * 2.5,
+        color: Math.random() > 0.5 ? '#FF0000' : '#CC0000'
+      });
+    }
+
+    function animSparks() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (Math.random() > 0.4) spawnParticle();
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.04;
+        p.life -= p.decay;
+      }
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(animSparks);
+    }
+    animSparks();
+  })();
+
+  /* ══════════════════════════════════════════════════
+     TERMINAL TYPEWRITER
+  ══════════════════════════════════════════════════ */
+  (function initTerminal() {
+    const lines = [
+      '> INITIATING CONNECTION...',
+      '> ESTABLISHING SECURE CONNECTION...',
+      '> ENCRYPTION IN PROGRESS...',
+      '> ESTABLISHING SECURE CONNECTION...',
+      '> ACCESS CODE REQUIRED...'
+    ];
+    const term = document.getElementById('terminal');
+    let li = 0, ci = 0;
+    let currentEl = null;
+    let cursorEl = null;
+
+    function nextLine() {
+      if (li >= lines.length) {
+        if (cursorEl) cursorEl.remove();
+        const c = document.createElement('span');
+        c.className = 'term-cursor'; c.textContent = '';
+        term.appendChild(c);
+        return;
+      }
+      if (cursorEl) cursorEl.remove();
+      currentEl = document.createElement('span');
+      currentEl.className = 'term-line';
+      currentEl.textContent = '';
+      cursorEl = document.createElement('span');
+      cursorEl.className = 'term-cursor';
+      term.appendChild(currentEl);
+      term.appendChild(cursorEl);
+      ci = 0;
+      typeChar();
+    }
+
+    function typeChar() {
+      if (ci < lines[li].length) {
+        currentEl.textContent += lines[li][ci];
+        ci++;
+        setTimeout(typeChar, 28 + Math.random() * 35);
+      } else {
+        li++;
+        setTimeout(nextLine, 320);
+      }
+    }
+
+    nextLine();
+  })();
+
+  /* ══════════════════════════════════════════════════
+     TITLE GLITCH EVERY 3 SECONDS
+  ══════════════════════════════════════════════════ */
+  (function initGlitch() {
+    const title = document.getElementById('title');
+    setInterval(() => {
+      title.classList.remove('glitch');
+      void title.offsetWidth;
+      title.classList.add('glitch');
+      setTimeout(() => title.classList.remove('glitch'), 500);
+    }, 3000);
+  })();
+
+  /* ══════════════════════════════════════════════════
+     PASSWORD & KEYPAD LOGIC
+  ══════════════════════════════════════════════════ */
+  let inputBuf = '';
+  const MAX_LEN = 20;
+
+  const pwDisplay  = document.getElementById('pw-display');
+  const statusMsg  = document.getElementById('status-msg');
+  const flashOverlay = document.getElementById('flash-overlay');
+  const appEl      = document.getElementById('app');
+
+  function sanitize(s) {
+    return s.replace(/[^0-9@A-Za-z]/g, '');
+  }
+
+  function updateDots() {
+    pwDisplay.textContent = '●'.repeat(inputBuf.length);
+  }
+
+  function setStatus(msg, color) {
+    statusMsg.textContent = msg;
+    statusMsg.style.color = color || '#FF0000';
+    statusMsg.style.textShadow = color ? '0 0 8px ' + color : '0 0 8px #FF0000';
+  }
+
+  function flashWrong() {
+    flashOverlay.classList.add('on');
+    appEl.classList.add('shake');
+    pwDisplay.classList.add('flash-wrong');
+    setTimeout(() => {
+      flashOverlay.classList.remove('on');
+      appEl.classList.remove('shake');
+      pwDisplay.classList.remove('flash-wrong');
+    }, 600);
+  }
+
+  function pressAnim(btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 180);
+  }
+
+  function attachKeyBtnListeners() {
+    document.querySelectorAll('.key-btn').forEach(btn => {
+      if (btn._dsAttached) return;
+      btn._dsAttached = true;
+      function handlePress(e) {
+        e.preventDefault();
+        pressAnim(btn);
+        const val = btn.dataset.val;
+        if (val === 'DEL') {
+          inputBuf = inputBuf.slice(0, -1);
+          updateDots();
+        } else if (val === 'CONFIRM') {
+          handleConfirm();
+        } else {
+          if (inputBuf.length < MAX_LEN) {
+            inputBuf += val;
+            updateDots();
+          }
+        }
+      }
+      btn.addEventListener('touchstart', handlePress, { passive: false });
+      btn.addEventListener('click', handlePress);
+    });
+  }
+
+  attachKeyBtnListeners();
+
+  // CAPS LOCK indicator (only shown when keyboard is somehow active, but useful for ABC tab)
+  document.addEventListener('keyup', function(e) {
+    var capsEl = document.getElementById('caps-indicator');
+    if (capsEl && e.getModifierState) {
+      capsEl.style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
+    }
+  });
+  // Check on ABC tab switch
+  document.querySelectorAll('.kpad-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      var capsEl = document.getElementById('caps-indicator');
+      if (capsEl) {
+        try {
+          // We can't detect CapsLock without a key event, so just show reminder on ABC tab
+          capsEl.style.display = this.dataset.tab === 'alpha' ? 'block' : 'none';
+          if (this.dataset.tab === 'alpha') capsEl.textContent = 'ℹ UPPERCASE LETTERS SHOWN — TAP LOWERCASE BELOW';
+        } catch(e) {}
+      }
+    });
+  });
+
+  document.querySelectorAll('.kpad-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      const panel = this.dataset.tab;
+      document.querySelectorAll('.kpad-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      document.querySelectorAll('.kpad-panel').forEach(p => {
+        p.style.display = 'none';
+      });
+      const showPanel = panel === 'num' ? document.getElementById('keypad')
+                      : panel === 'alpha' ? document.getElementById('keypad-alpha')
+                      : document.getElementById('keypad-sym');
+      if (showPanel) {
+        showPanel.style.display = 'grid';
+        attachKeyBtnListeners();
+      }
+    });
+  });
+
+  // Block all keyboard input
+  window.addEventListener('keydown', e => { e.preventDefault(); }, true);
+
+  /* ══════════════════════════════════════════════════
+     CONFIRM HANDLER (async)
+  ══════════════════════════════════════════════════ */
+  let isProcessing = false;
+
+  async function handleConfirm() {
+    if (isProcessing) return;
+    if (checkAndShowLockout()) return;
+    if (!inputBuf) { setStatus('ENTER YOUR CODE', '#880000'); return; }
+
+    isProcessing = true;
+    setStatus('VERIFYING...', '#880000');
+
+    const inputHash = await sha256(inputBuf);
+    inputBuf = ''; updateDots();
+
+    if (inputHash === REAL_HASH || inputHash === DECOY_HASH) {
+      const mode = inputHash === REAL_HASH ? 'real' : 'decoy';
+      clearAttempts();
+
+      // Check if user is banned (only in real mode, skip for file:// protocol)
+      if (mode === 'real' && location.protocol !== 'file:') {
+        try {
+          const deviceId = await deviceFingerprint();
+          const userId = deviceId.substring(0, 20);
+          const bannedSnap = await db.ref('/users/' + userId + '/banned').get();
+          if (bannedSnap.exists() && bannedSnap.val() === true) {
+            const reasonSnap = await db.ref('/users/' + userId + '/banReason').get();
+            const reason = reasonSnap.exists() ? reasonSnap.val() : 'Policy violation';
+            setStatus('ACCESS REVOKED — ' + reason, '#FF0000');
+            isProcessing = false;
+            return;
+          }
+        } catch(e) { /* ignore ban check errors */ }
+      }
+
+      await onAccessGranted(mode);
+    } else {
+      await onWrongPassword();
+    }
+    isProcessing = false;
+  }
+
+  async function onWrongPassword() {
+    flashWrong();
+    setStatus('ACCESS DENIED', '#FF0000');
+
+    let attempts = getAttempts() + 1;
+    setAttempts(attempts);
+
+    if (attempts >= MAX_ATTEMPTS) {
+      const until = Date.now() + LOCKOUT_DURATION;
+      setLockoutData({ until });
+      setTimeout(() => showLockout(LOCKOUT_DURATION), 800);
+    } else {
+      const left = MAX_ATTEMPTS - attempts;
+      setTimeout(() => setStatus(left + ' ATTEMPT' + (left === 1 ? '' : 'S') + ' REMAINING', '#CC0000'), 700);
+    }
+  }
+
+  /* ══════════════════════════════════════════════════
+     SESSION & FIREBASE LOGIC
+  ══════════════════════════════════════════════════ */
+  async function onAccessGranted(mode) {
+    const token = generateUUID();
+    const deviceId = await deviceFingerprint();
+    const userId = deviceId.substring(0, 20);
+
+    // Save session to Firebase
+    try {
+      await db.ref('/sessions/' + userId).set({
+        token: token,
+        deviceId: deviceId,
+        mode: mode,
+        ts: Date.now()
+      });
+
+      // Set user online status
+      await db.ref('/users/' + userId).update({
+        status: 'online',
+        lastSeen: Date.now(),
+        lastLogin: Date.now()
+      });
+
+      // Save login history
+      const loginEntry = {
+        timestamp: Date.now(),
+        date: new Date().toLocaleDateString(),
+        time: new Date().toLocaleTimeString(),
+        device: navigator.userAgent.substring(0, 80),
+        platform: navigator.platform || 'Unknown'
+      };
+      await db.ref('/loginHistory/' + userId).push(loginEntry);
+
+    } catch(e) { /* fail silently, proceed */ }
+
+    // Store locally
+    localStorage.setItem(LOCAL_KEY_TOKEN, encB64(JSON.stringify({ token, userId, mode })));
+    localStorage.setItem('_ds_uid', userId);
+    localStorage.setItem('_ds_session', encB64(JSON.stringify({ token, userId, mode })));
+    localStorage.setItem('_ds_tok', encB64(JSON.stringify({ token, userId, mode })));
+    localStorage.setItem('_ds_mode', mode);
+
+    // Show ACCESS GRANTED
+    const gs = document.getElementById('granted-screen');
+    gs.classList.add('active');
+    setTimeout(() => {
+      gs.classList.remove('active');
+      window.location.href = 'home.html?session=' + encodeURIComponent(token) + '&mode=' + mode;
+    }, 1000);
+  }
+
+  async function checkSessionIntegrity() {
+    const raw = localStorage.getItem(LOCAL_KEY_TOKEN);
+    if (!raw) return; // not logged in, show login screen normally
+    try {
+      const { token, userId } = JSON.parse(decB64(raw));
+      const snap = await db.ref('/sessions/' + userId + '/token').get();
+      if (snap.exists() && snap.val() !== token) {
+        showTerminated();
+        return;
+      }
+      // Listen for changes
+      db.ref('/sessions/' + userId + '/token').on('value', snap => {
+        if (snap.exists() && snap.val() !== token) showTerminated();
+      });
+    } catch(_) { /* no active session */ }
+  }
+
+  function showTerminated() {
+    const ts = document.getElementById('terminated-screen');
+    ts.classList.add('active');
+    localStorage.removeItem(LOCAL_KEY_TOKEN);
+    setTimeout(() => {
+      ts.classList.remove('active');
+      location.reload();
+    }, 3000);
+  }
+
+  /* ══════════════════════════════════════════════════
+     BOOTSTRAP
+  ══════════════════════════════════════════════════ */
+  async function boot() {
+    await initHashes();
+    checkAndShowLockout();
+    await checkSessionIntegrity();
+  }
+
+  boot();
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg) {
+        reg.addEventListener('updatefound', function() {
+          var newWorker = reg.installing;
+          newWorker.addEventListener('statechange', function() {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              var banner = document.createElement('div');
+              banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+              banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+              banner.onclick = function() { window.location.reload(); };
+              document.body.prepend(banner);
+            }
+          });
+        });
+      })
+      .catch(function(err) {});
+    navigator.serviceWorker.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'UPDATE_AVAILABLE') {
+        var banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+        banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+        banner.onclick = function() { window.location.reload(); };
+        document.body.prepend(banner);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>DARK SHADOW</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #FF0000;
+      --dark-red: #CC0000;
+      --darker-red: #880000;
+      --black: #000000;
+      --bg: #000000;
+      --card-bg: #0a0a0a;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--red);
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* skull cursor */
+    body.skull-cursor, body.skull-cursor * { cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="26" viewBox="0 0 100 110"><path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="%231a0000" stroke="%23FF0000" stroke-width="3"/><ellipse cx="33" cy="50" rx="13" ry="14" fill="%23000"/><ellipse cx="67" cy="50" rx="13" ry="14" fill="%23000"/><ellipse cx="33" cy="50" rx="7" ry="8" fill="%23FF0000"/><ellipse cx="67" cy="50" rx="7" ry="8" fill="%23FF0000"/></svg>') 11 5, auto !important; }
+
+    /* Red edge glow */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+      box-shadow: 
+        inset 0 0 60px 15px rgba(255,0,0,0.2),
+        inset 0 0 120px 30px rgba(200,0,0,0.1),
+        inset 0 0 200px 60px rgba(150,0,0,0.05);
+    }
+
+    /* Radial corner glows */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 0% 0%, rgba(255,0,0,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 100% 0%, rgba(255,0,0,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 0% 100%, rgba(255,0,0,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 100% 100%, rgba(255,0,0,0.15) 0%, transparent 50%);
+    }
+
+    /* Matrix canvas */
+    #matrix-canvas {
+      position: fixed; inset: 0; z-index: 1;
+      pointer-events: none;
+      opacity: 0.18;
+    }
+
+    /* Particle canvas */
+    #spark-canvas {
+      position: fixed; inset: 0; z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ── PAGE TRANSITION OVERLAY ── */
+    #page-transition {
+      position: fixed; inset: 0; z-index: 99999;
+      background: #FF0000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #page-transition.go { opacity: 1; pointer-events: all; }
+
+    /* ── CONNECTION TERMINATED screen ── */
+    #terminated-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 9000;
+      background: #000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    #terminated-screen.active { display: flex; }
+    #terminated-screen::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,0,0,0.05) 2px, rgba(255,0,0,0.05) 4px);
+      animation: scanMove 4s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes skullBounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-10px); }
+    }
+    @keyframes emergencyPulse {
+      0%, 100% { background: #FF0000; }
+      50% { background: #CC0000; }
+    }
+    @keyframes scanMove { from { background-position: 0 0; } to { background-position: 0 100px; } }
+    #terminated-title {
+      font-size: clamp(1.1rem, 5.5vw, 2rem);
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 20px #FF0000, 0 0 40px #CC0000;
+      animation: glitchAnim 0.4s steps(2, end) infinite;
+      position: relative; z-index: 1;
+    }
+    #terminated-sub {
+      margin-top: 18px;
+      font-size: clamp(0.7rem, 3vw, 0.9rem);
+      color: #AA0000;
+      letter-spacing: 0.08em;
+      position: relative; z-index: 1;
+    }
+
+    /* ── DECOY MODE BANNER ── */
+    #decoy-banner {
+      display: none;
+      position: fixed;
+      top: 58px; left: 0; right: 0;
+      background: #0a0000;
+      border-bottom: 1px solid #330000;
+      text-align: center;
+      font-size: 0.65rem;
+      color: #440000;
+      padding: 3px 8px;
+      letter-spacing: 0.1em;
+      z-index: 50;
+    }
+
+    /* ── TOP BAR ── */
+    #top-bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 58px;
+      background: linear-gradient(180deg, #0d0000 0%, #000000 100%);
+      border-bottom: 2px solid #FF0000;
+      box-shadow: 0 2px 20px rgba(255,0,0,0.5), 0 0 40px rgba(255,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 100;
+    }
+
+    .top-icon-btn {
+      background: none;
+      border: none;
+      color: #FF0000;
+      font-size: 1.35rem;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 4px;
+      transition: background 0.15s, text-shadow 0.15s;
+      line-height: 1;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .top-icon-btn:hover, .top-icon-btn:active {
+      background: rgba(255,0,0,0.1);
+      text-shadow: 0 0 10px #FF0000;
+    }
+
+    #top-center {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #top-skull {
+      width: 30px; height: 30px;
+      filter: drop-shadow(0 0 5px #FF0000);
+      animation: skullPulse 2.5s ease-in-out infinite;
+    }
+
+    @keyframes skullPulse {
+      0%, 100% { filter: drop-shadow(0 0 5px #FF0000); }
+      50% { filter: drop-shadow(0 0 16px #FF0000) drop-shadow(0 0 28px #CC0000); }
+    }
+
+    #top-title {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #FF0000;
+      text-shadow: 0 0 10px #FF0000, 0 0 20px #CC0000, 0 0 40px #880000;
+      animation: neonFlicker 6s infinite;
+    }
+
+    @keyframes neonFlicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.55; }
+    }
+
+    /* ── SECURE STATUS BAR ── */
+    #status-bar {
+      position: fixed;
+      top: 58px; left: 0; right: 0;
+      background: rgba(10,0,0,0.9);
+      border-bottom: 1px solid #CC0000;
+      border-radius: 10px;
+      margin: 8px 12px;
+      box-shadow: 0 2px 15px rgba(255,0,0,0.2), inset 0 0 10px rgba(255,0,0,0.05);
+      backdrop-filter: blur(10px);
+      padding: 7px 14px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .status-line {
+      font-size: clamp(0.58rem, 2.2vw, 0.7rem);
+      color: #880000;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-line.visible { opacity: 1; color: #FF0000; }
+    .status-checkmark { color: #FF0000; font-weight: 900; }
+
+    #session-timer {
+      font-size: clamp(0.58rem, 2.2vw, 0.7rem);
+      color: #FF0000;
+      letter-spacing: 0.1em;
+      margin-top: 3px;
+      text-shadow: 0 0 8px #FF0000, 0 0 16px #CC0000;
+      font-weight: 900;
+    }
+
+    /* ── MAIN SCROLL AREA ── */
+    #main-scroll {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 60px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 10;
+      padding-top: 58px; /* top bar */
+    }
+    #main-scroll::-webkit-scrollbar { width: 3px; }
+    #main-scroll::-webkit-scrollbar-track { background: #000; }
+    #main-scroll::-webkit-scrollbar-thumb { background: #330000; border-radius: 2px; }
+
+    #main-content {
+      padding: 8px 12px 20px;
+      /* dynamic padding-top set by JS after status bar measurement */
+    }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #CC0000;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin: 10px 0 12px;
+      position: relative;
+      display: inline-block;
+      border-left: 3px solid #FF0000;
+      padding-left: 10px;
+      background: rgba(255,0,0,0.05);
+      border-radius: 3px;
+    }
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -3px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(to right, #FF0000, transparent);
+    }
+    /* scan line effect on section title */
+    .section-title::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,0,0,0.04) 3px, rgba(255,0,0,0.04) 4px);
+      pointer-events: none;
+    }
+
+    /* ── SKELETON CARDS ── */
+    .skeleton-card {
+      background: #080000;
+      border: 1px solid #1a0000;
+      border-radius: 8px;
+      margin: 10px 14px;
+      padding: 16px;
+      height: 110px;
+      position: relative;
+      overflow: hidden;
+    }
+    .skeleton-line {
+      height: 12px;
+      background: #1a0000;
+      border-radius: 3px;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .skeleton-line::after {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,0,0,0.1), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { to { transform: translateX(200%); } }
+    .skeleton-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,0,0,0.06) 50%, transparent 100%);
+      animation: shimmer 1.5s infinite;
+      transform: translateX(-100%);
+    }
+    .skeleton-line.short { width: 45%; }
+    .skeleton-line.medium { width: 70%; }
+    .skeleton-line.full { width: 100%; }
+
+    /* ── CHAT CARDS ── */
+    #chat-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .chat-card {
+      background: linear-gradient(135deg, #0d0000 0%, #080000 100%);
+      border: 1px solid #CC0000;
+      border-left: 3px solid #FF0000;
+      border-radius: 12px;
+      margin: 10px 14px;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 15px rgba(255,0,0,0.15), inset 0 0 20px rgba(255,0,0,0.03);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chat-card:hover, .chat-card:active {
+      border-color: #FF0000;
+      box-shadow: 0 0 25px rgba(255,0,0,0.35), inset 0 0 30px rgba(255,0,0,0.06);
+      transform: translateX(3px);
+    }
+    .chat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #FF0000, transparent);
+    }
+    .chat-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 20px; height: 20px;
+      border-bottom: 1px solid #330000;
+      border-right: 1px solid #330000;
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 14px 14px 0;
+    }
+
+    .card-username {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #FF0000;
+      text-shadow: 0 0 8px rgba(255,0,0,0.6);
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-status-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .card-status-dot.online {
+      background: #00FF41;
+      box-shadow: 0 0 6px #00FF41;
+      animation: dotPulse 1.5s infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 4px #00FF41; }
+      50% { box-shadow: 0 0 12px #00FF41, 0 0 20px #00FF41; }
+    }
+    .card-status-dot.offline { background: #333; box-shadow: none; animation: none; }
+
+    .card-right-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .card-time {
+      font-size: 0.65rem;
+      color: #660000;
+      letter-spacing: 0.05em;
+    }
+
+    .unread-badge {
+      background: #FF0000;
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 900;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 8px #FF0000, 0 0 16px rgba(255,0,0,0.5);
+      animation: badgePulse 2s infinite;
+      flex-shrink: 0;
+    }
+    @keyframes badgePulse { 0%, 100% { box-shadow: 0 0 6px #FF0000; } 50% { box-shadow: 0 0 14px #FF0000, 0 0 28px rgba(255,0,0,0.4); } }
+    .unread-badge.hidden { display: none; }
+
+    .card-preview {
+      font-size: 0.78rem;
+      color: #880000;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      margin-top: 4px;
+      padding: 0 14px;
+      line-height: 1.5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-preview.blurred { filter: blur(4px); color: #660000; }
+    .card-preview.redacted { color: #440000; letter-spacing: 0.15em; }
+
+    .lock-icon {
+      display: inline-block;
+      margin-right: 4px;
+      font-size: 0.75rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px 12px;
+    }
+
+    .enter-btn {
+      background: transparent;
+      border: 1px solid #CC0000;
+      color: #FF0000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 6px 14px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-shadow: 0 0 6px rgba(255,0,0,0.5);
+      box-shadow: 0 0 8px rgba(255,0,0,0.2), inset 0 0 8px rgba(255,0,0,0.05);
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      z-index: 1;
+    }
+    .enter-btn:hover, .enter-btn:active {
+      background: rgba(255,0,0,0.15);
+      border-color: #FF0000;
+      box-shadow: 0 0 16px rgba(255,0,0,0.4);
+    }
+
+    .card-lock-label {
+      font-size: 0.6rem;
+      color: #440000;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── BOTTOM NAV ── */
+    #bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 60px;
+      background: linear-gradient(0deg, #0d0000 0%, #000000 100%);
+      border-top: 2px solid #CC0000;
+      box-shadow: 0 -2px 20px rgba(255,0,0,0.3), 0 -4px 40px rgba(255,0,0,0.1);
+      backdrop-filter: blur(20px);
+      display: flex;
+      align-items: stretch;
+      z-index: 200;
+    }
+
+    .nav-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: #440000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+    .nav-tab::before {
+      content: '';
+      position: absolute; top: 0; left: 20%; right: 20%;
+      height: 2px;
+      background: #FF0000;
+      box-shadow: 0 0 8px #FF0000;
+      border-radius: 0 0 2px 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .nav-tab.active { color: #FF0000; text-shadow: 0 0 8px rgba(255,0,0,0.8); }
+    .nav-tab.active::before { opacity: 1; }
+    .nav-tab:hover { color: #CC0000; }
+
+    .nav-icon { font-size: 1.2rem; line-height: 1; }
+    .nav-label { font-size: 0.55rem; letter-spacing: 1px; }
+
+    /* ── SIDE DRAWER ── */
+    #drawer-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #drawer-overlay.open { opacity: 1; pointer-events: all; }
+
+    #side-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: 260px; max-width: 80vw;
+      background: #050505;
+      border-right: 2px solid #FF0000;
+      box-shadow: 4px 0 30px rgba(255,0,0,0.3);
+      z-index: 210;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #side-drawer.open { transform: translateX(0); }
+
+    #drawer-header {
+      padding: 20px 16px 16px;
+      border-bottom: 1px solid #220000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,0,0,0.03);
+    }
+    #drawer-skull {
+      width: 48px; height: 48px;
+      filter: drop-shadow(0 0 8px #FF0000);
+      animation: skullPulse 2.5s ease-in-out infinite;
+    }
+    #drawer-title {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.2em;
+      text-shadow: 0 0 10px #FF0000;
+    }
+    #drawer-uid {
+      font-size: 0.6rem;
+      color: #550000;
+      letter-spacing: 0.1em;
+    }
+
+    #drawer-menu { flex: 1; overflow-y: auto; padding: 10px 0; }
+    #drawer-menu::-webkit-scrollbar { width: 2px; }
+    #drawer-menu::-webkit-scrollbar-thumb { background: #330000; }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      color: #880000;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .drawer-item:hover, .drawer-item.active {
+      border-left-color: #FF0000;
+      color: #FF0000;
+      background: rgba(255,0,0,0.06);
+    }
+    .drawer-item-icon { font-size: 1.1rem; width: 22px; text-align: center; }
+    .drawer-item.logout { color: #660000; margin-top: auto; border-top: 1px solid #1a0000; }
+    .drawer-item.logout:hover { color: #FF0000; border-left-color: #FF0000; background: rgba(255,0,0,0.08); }
+
+    #drawer-footer {
+      padding: 10px 18px;
+      border-top: 1px solid #1a0000;
+      font-size: 0.55rem;
+      color: #2a0000;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── SETTINGS MODAL ── */
+    #settings-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #settings-overlay.open { opacity: 1; pointer-events: all; }
+
+    #settings-modal {
+      background: #050505;
+      border: 1px solid #FF0000;
+      border-radius: 8px;
+      box-shadow: 0 0 40px rgba(255,0,0,0.4), inset 0 0 20px rgba(255,0,0,0.04);
+      width: 100%; max-width: 380px;
+      max-height: 85vh;
+      overflow-y: auto;
+      transform: translateY(20px) scale(0.96);
+      transition: transform 0.25s;
+    }
+    #settings-modal::-webkit-scrollbar { width: 3px; }
+    #settings-modal::-webkit-scrollbar-thumb { background: #330000; }
+    #settings-overlay.open #settings-modal { transform: translateY(0) scale(1); }
+
+    #settings-header {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid #220000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #settings-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.15em;
+      text-shadow: 0 0 8px #FF0000;
+    }
+    #settings-close {
+      background: none;
+      border: 1px solid #440000;
+      color: #FF0000;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 3px;
+      transition: background 0.15s;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    #settings-close:hover { background: rgba(255,0,0,0.1); }
+
+    #settings-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 16px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #110000;
+      gap: 12px;
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-label {
+      font-size: 0.72rem;
+      color: #CC0000;
+      letter-spacing: 0.08em;
+      flex: 1;
+    }
+    .setting-label small {
+      display: block;
+      font-size: 0.58rem;
+      color: #550000;
+      margin-top: 2px;
+    }
+
+    /* Toggle switch */
+    .toggle-switch {
+      position: relative;
+      width: 44px; height: 22px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-track {
+      position: absolute; inset: 0;
+      background: #220000;
+      border: 1px solid #440000;
+      border-radius: 22px;
+      cursor: pointer;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .toggle-track::before {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #660000;
+      transition: transform 0.25s, background 0.25s;
+    }
+    .toggle-switch input:checked ~ .toggle-track {
+      background: rgba(255,0,0,0.2);
+      border-color: #FF0000;
+      box-shadow: 0 0 8px rgba(255,0,0,0.5);
+    }
+    .toggle-switch input:checked ~ .toggle-track::before {
+      transform: translateX(22px);
+      background: #FF0000;
+    }
+
+    /* Select dropdowns */
+    .setting-select {
+      background: #0a0000;
+      border: 1px solid #440000;
+      color: #CC0000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.68rem;
+      padding: 5px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .setting-select:focus { border-color: #FF0000; box-shadow: 0 0 6px rgba(255,0,0,0.3); }
+
+    /* Language toggle buttons */
+    .lang-btn-group { display: flex; gap: 4px; }
+    .lang-btn {
+      background: #0a0000;
+      border: 1px solid #330000;
+      color: #660000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.65rem;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.06em;
+    }
+    .lang-btn.active {
+      background: rgba(255,0,0,0.15);
+      border-color: #FF0000;
+      color: #FF0000;
+      box-shadow: 0 0 6px rgba(255,0,0,0.3);
+    }
+
+    /* ── FILES MODAL ── */
+    #files-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #files-overlay.open { opacity: 1; pointer-events: all; }
+    #files-modal {
+      background: #050505;
+      border: 1px solid #FF0000;
+      border-radius: 8px;
+      box-shadow: 0 0 40px rgba(255,0,0,0.4);
+      width: 100%; max-width: 360px;
+      padding: 20px 18px;
+      text-align: center;
+      transform: scale(0.95);
+      transition: transform 0.25s;
+    }
+    #files-overlay.open #files-modal { transform: scale(1); }
+    #files-modal-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #FF0000;
+      letter-spacing: 0.15em;
+      margin-bottom: 14px;
+      text-shadow: 0 0 8px #FF0000;
+    }
+    #files-modal-body {
+      font-size: 0.72rem;
+      color: #550000;
+      letter-spacing: 0.06em;
+      line-height: 2;
+    }
+    #files-close-btn {
+      margin-top: 16px;
+      background: none;
+      border: 1px solid #CC0000;
+      color: #CC0000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.7rem;
+      padding: 6px 18px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    #files-close-btn:hover { background: rgba(255,0,0,0.1); }
+
+    /* ── GLITCH ANIMATION ── */
+    @keyframes glitchAnim {
+      0%   { transform: translate(0); }
+      10%  { transform: translate(-4px, 2px); clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%); color: #ff4444; }
+      20%  { transform: translate(4px, -2px); clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%); }
+      30%  { transform: translate(-3px, 1px); clip-path: none; }
+      40%  { transform: translate(3px, -1px); }
+      50%  { transform: translate(-2px, 3px); clip-path: polygon(0 10%, 100% 10%, 100% 30%, 0 30%); }
+      60%  { transform: translate(2px, -3px); }
+      70%  { transform: translate(-1px, 2px); clip-path: polygon(0 70%, 100% 70%, 100% 90%, 0 90%); }
+      80%  { transform: translate(1px, -1px); clip-path: none; }
+      90%  { transform: translate(0, 2px); }
+      100% { transform: translate(0); clip-path: none; }
+    }
+
+    @keyframes skullBounce {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(-10px); }
+    }
+    @keyframes skullGlowPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px #FF0000); }
+      50%       { filter: drop-shadow(0 0 30px #FF0000) drop-shadow(0 0 60px #CC0000); }
+    }
+
+    /* ── EMPTY STATE ── */
+    #empty-state {
+      display: none;
+      text-align: center;
+      padding: 30px 20px;
+      color: #330000;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      line-height: 2;
+    }
+
+    /* Responsive */
+    @media (max-width: 380px) {
+      #top-title { font-size: 0.85rem; }
+      .chat-card { padding: 12px 10px 10px; }
+      #side-drawer { width: 240px; }
+    }
+  </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FF0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DARK SHADOW">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cellipse cx='50' cy='42' rx='30' ry='28' fill='%23FF0000'/%3E%3Cellipse cx='38' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Cellipse cx='62' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Crect x='32' y='65' width='36' height='16' rx='3' fill='%23FF0000'/%3E%3Crect x='38' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='48' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='58' y='65' width='5' height='16' fill='%23000'/%3E%3Cellipse cx='50' cy='55' rx='4' ry='5' fill='%23000'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Canvases -->
+<canvas id="matrix-canvas"></canvas>
+<canvas id="spark-canvas"></canvas>
+
+<!-- Page transition flash -->
+<div id="page-transition"></div>
+
+<!-- CONNECTION TERMINATED screen -->
+<div id="terminated-screen">
+  <div id="terminated-title">CONNECTION TERMINATED</div>
+  <div id="terminated-sub">SESSION INVALIDATED — ANOTHER DEVICE CONNECTED</div>
+</div>
+
+<!-- INCOMING CALL OVERLAY -->
+<div id="incoming-call-overlay" style="display:none;position:fixed;inset:0;background:#000;z-index:8000;flex-direction:column;align-items:center;justify-content:center;">
+  <canvas id="call-matrix" style="position:absolute;inset:0;opacity:0.15;pointer-events:none;"></canvas>
+  <div style="position:relative;z-index:1;text-align:center;">
+    <svg width="100" height="110" viewBox="0 0 100 110" style="filter:drop-shadow(0 0 20px #FF0000);animation:skullBounce 0.6s ease-in-out infinite alternate;">
+      <ellipse cx="50" cy="42" rx="38" ry="35" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+      <ellipse cx="35" cy="40" rx="10" ry="12" fill="#000"/><ellipse cx="65" cy="40" rx="10" ry="12" fill="#000"/>
+      <ellipse cx="35" cy="40" rx="5" ry="6" fill="#FF0000" opacity="0.6"/><ellipse cx="65" cy="40" rx="5" ry="6" fill="#FF0000" opacity="0.6"/>
+      <ellipse cx="50" cy="55" rx="5" ry="6" fill="#1a0000" stroke="#880000" stroke-width="1"/>
+      <rect x="28" y="72" width="44" height="18" rx="4" fill="#1a0000" stroke="#880000" stroke-width="1"/>
+      <rect x="35" y="72" width="7" height="18" fill="#000"/><rect x="47" y="72" width="7" height="18" fill="#000"/><rect x="59" y="72" width="7" height="18" fill="#000"/>
+    </svg>
+    <div id="call-caller-name" style="font-family:'Courier New',monospace;font-size:1.4rem;font-weight:900;color:#FF0000;letter-spacing:4px;text-shadow:0 0 20px #FF0000;margin:16px 0 4px;">SHADOW_01</div>
+    <div id="call-type-label" style="font-family:'Courier New',monospace;font-size:0.8rem;color:#880000;letter-spacing:3px;margin-bottom:24px;">INCOMING VOICE CALL</div>
+    <div style="font-family:'Courier New',monospace;font-size:0.65rem;color:#440000;letter-spacing:2px;margin-bottom:32px;">
+      &#9654; SECURE CHANNEL INITIALIZING...<br>&#9654; ENCRYPTION: AES-256-GCM
+    </div>
+    <div style="display:flex;gap:24px;justify-content:center;">
+      <button id="call-reject-btn" onclick="rejectIncomingCall()" style="width:70px;height:70px;border-radius:50%;background:#1a0000;border:2px solid #CC0000;color:#FF0000;font-size:1.8rem;cursor:pointer;box-shadow:0 0 20px rgba(255,0,0,0.4);transition:all 0.2s;">&#x2715;</button>
+      <button id="call-accept-btn" onclick="acceptIncomingCall()" style="width:70px;height:70px;border-radius:50%;background:#001a00;border:2px solid #00CC00;color:#00FF41;font-size:1.8rem;cursor:pointer;box-shadow:0 0 20px rgba(0,255,65,0.4);transition:all 0.2s;">&#x2713;</button>
+    </div>
+    <div style="font-family:'Courier New',monospace;font-size:0.6rem;color:#330000;margin-top:16px;letter-spacing:1px;">
+      <span style="color:#660000;">&#x2715;</span> REJECT &nbsp;&nbsp;&nbsp; <span style="color:#006600;">&#x2713;</span> ACCEPT
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENT BANNER -->
+<div id="announcement-banner" style="display:none;position:fixed;top:58px;left:0;right:0;z-index:500;background:linear-gradient(90deg,#1a0000,#0d0000,#1a0000);border-bottom:1px solid #CC0000;padding:8px 14px;font-family:'Courier New',monospace;font-size:0.72rem;color:#FF4444;letter-spacing:2px;box-shadow:0 4px 20px rgba(255,0,0,0.2);">
+  <span style="color:#880000;">&#128226; </span><span id="announcement-text"></span>
+  <button onclick="this.parentElement.style.display='none'" style="float:right;background:none;border:none;color:#660000;cursor:pointer;font-size:1rem;">&#x2715;</button>
+</div>
+
+<!-- EMERGENCY ALERT BANNER -->
+<div id="emergency-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9500;background:#FF0000;padding:10px 14px;font-family:'Courier New',monospace;font-size:0.8rem;color:#000;font-weight:900;letter-spacing:2px;text-align:center;animation:emergencyPulse 1s infinite;">
+  <span id="emergency-text">&#x26A0; EMERGENCY ALERT</span>
+  <button onclick="this.parentElement.style.display='none'" style="float:right;background:none;border:1px solid #000;color:#000;cursor:pointer;padding:0 6px;font-weight:900;">&#x2715;</button>
+</div>
+
+<!-- MAINTENANCE SCREEN -->
+<div id="maintenance-screen" style="display:none;position:fixed;inset:0;background:#000;z-index:99999;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:'Courier New',monospace;">
+  <svg width="80" height="88" viewBox="0 0 100 110" style="filter:drop-shadow(0 0 15px #FF0000);margin-bottom:20px;">
+    <ellipse cx="50" cy="42" rx="38" ry="35" fill="#1a0000" stroke="#FF0000" stroke-width="2"/>
+    <ellipse cx="35" cy="40" rx="10" ry="12" fill="#000"/><ellipse cx="65" cy="40" rx="10" ry="12" fill="#000"/>
+    <rect x="28" y="72" width="44" height="18" rx="4" fill="#1a0000" stroke="#880000" stroke-width="1"/>
+    <rect x="35" y="72" width="7" height="18" fill="#000"/><rect x="47" y="72" width="7" height="18" fill="#000"/><rect x="59" y="72" width="7" height="18" fill="#000"/>
+  </svg>
+  <div style="font-size:1.8rem;font-weight:900;color:#FF0000;letter-spacing:6px;text-shadow:0 0 20px #FF0000;">MAINTENANCE</div>
+  <div style="font-size:0.8rem;color:#880000;letter-spacing:3px;margin:10px 0;">SYSTEM TEMPORARILY OFFLINE</div>
+  <div id="maintenance-msg" style="font-size:0.7rem;color:#660000;letter-spacing:1px;max-width:300px;margin:0 auto 20px;line-height:1.6;"></div>
+  <div style="font-size:0.6rem;color:#440000;letter-spacing:2px;">WE WILL BE BACK SHORTLY</div>
+</div>
+
+<!-- Decoy banner -->
+<div id="decoy-banner">SECURE CHANNEL ACTIVE — ENCRYPTED MODE</div>
+
+<!-- ══ TOP BAR ══ -->
+<div id="top-bar">
+  <button class="top-icon-btn" id="hamburger-btn" aria-label="Menu" title="Menu">&#9776;</button>
+  <div id="top-center">
+    <svg id="top-skull" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="#1a0000" stroke="#FF0000" stroke-width="3"/>
+      <ellipse cx="33" cy="50" rx="13" ry="14" fill="#000"/>
+      <ellipse cx="67" cy="50" rx="13" ry="14" fill="#000"/>
+      <ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.85"><animate attributeName="opacity" values="0.85;0.2;0.85" dur="2s" repeatCount="indefinite"/></ellipse>
+      <ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.85"><animate attributeName="opacity" values="0.85;0.2;0.85" dur="2s" repeatCount="indefinite"/></ellipse>
+      <path d="M45 64 L50 58 L55 64 L53 70 L47 70 Z" fill="#000" stroke="#880000" stroke-width="1.5"/>
+      <rect x="30" y="87" width="7" height="12" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="40" y="87" width="7" height="14" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="50" y="87" width="7" height="14" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="60" y="87" width="7" height="12" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <line x1="26" y1="87" x2="74" y2="87" stroke="#FF0000" stroke-width="2"/>
+    </svg>
+    <div id="top-title">DARK SHADOW</div>
+  </div>
+  <button class="top-icon-btn" id="settings-btn" aria-label="Settings" title="Settings">&#9881;</button>
+</div>
+
+<!-- ══ SECURE STATUS BAR ══ -->
+<div id="status-bar">
+  <div class="status-line" id="sl-1"><span class="status-checkmark">&#10003;</span><span id="sl-1-text">SYSTEM ONLINE...</span></div>
+  <div class="status-line" id="sl-2"><span class="status-checkmark">&#10003;</span><span id="sl-2-text">ENCRYPTION ACTIVE...</span></div>
+  <div class="status-line" id="sl-3"><span class="status-checkmark">&#10003;</span><span id="sl-3-text">ANONYMOUS MODE ENABLED...</span></div>
+  <div id="session-timer">[SESSION: 00:00:00]</div>
+  <div style="font-size:0.6rem;color:#440000;letter-spacing:2px;margin-top:4px;border-top:1px solid #1a0000;padding-top:4px;">&#9654; CHANNEL: ENCRYPTED &#9654; PROTOCOL: AES-256 &#9654; STATUS: ACTIVE</div>
+</div>
+
+<!-- ══ MAIN SCROLL AREA ══ -->
+<div id="main-scroll">
+  <div id="main-content">
+    <div class="section-title" id="section-connections">&#9632; RECENT CONNECTIONS <span style="font-size:0.55rem;color:#330000;letter-spacing:1px;font-weight:400;">&mdash; ENCRYPTED &mdash;</span></div>
+
+    <!-- Skeleton loading cards -->
+    <div id="skeleton-area">
+      <div class="skeleton-card">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line full"></div>
+        <div class="skeleton-line short" style="width:30%;margin-top:6px;"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-line short" style="width:40%;"></div>
+        <div class="skeleton-line medium" style="width:65%;"></div>
+        <div class="skeleton-line full"></div>
+        <div class="skeleton-line short" style="width:30%;margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- Real chat list -->
+    <div id="chat-list" style="display:none;"></div>
+
+    <!-- Empty state -->
+    <div id="empty-state">
+      NO CONNECTIONS FOUND<br>
+      <span style="color:#220000;">&mdash;&mdash;&mdash;&mdash;&mdash;</span><br>
+      AWAITING SIGNAL...
+    </div>
+  </div>
+</div>
+
+<!-- ══ BOTTOM NAV ══ -->
+<div id="bottom-nav">
+  <button class="nav-tab active" id="nav-home" data-tab="home">
+    <span class="nav-icon">&#127968;</span>
+    <span class="nav-label" data-i18n="nav_home">HOME</span>
+  </button>
+  <button class="nav-tab" id="nav-chat" data-tab="chat">
+    <span class="nav-icon">&#128172;</span>
+    <span class="nav-label" data-i18n="nav_chat">CHAT</span>
+  </button>
+  <button class="nav-tab" id="nav-feed" data-tab="feed">
+    <span class="nav-icon">📸</span>
+    <span class="nav-label" data-i18n="nav_feed">FEED</span>
+  </button>
+  <button class="nav-tab" id="nav-files" data-tab="files">
+    <span class="nav-icon">&#128193;</span>
+    <span class="nav-label" data-i18n="nav_files">FILES</span>
+  </button>
+  <button class="nav-tab" id="nav-profile" data-tab="profile">
+    <span class="nav-icon">&#128100;</span>
+    <span class="nav-label" data-i18n="nav_profile">PROFILE</span>
+  </button>
+</div>
+
+<!-- ══ SIDE DRAWER ══ -->
+<div id="drawer-overlay"></div>
+<div id="side-drawer">
+  <div id="drawer-header">
+    <svg id="drawer-skull" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="#1a0000" stroke="#FF0000" stroke-width="3"/>
+      <ellipse cx="33" cy="50" rx="13" ry="14" fill="#000"/>
+      <ellipse cx="67" cy="50" rx="13" ry="14" fill="#000"/>
+      <ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.85"><animate attributeName="opacity" values="0.85;0.2;0.85" dur="2s" repeatCount="indefinite"/></ellipse>
+      <ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000" opacity="0.85"><animate attributeName="opacity" values="0.85;0.2;0.85" dur="2s" repeatCount="indefinite"/></ellipse>
+      <path d="M45 64 L50 58 L55 64 L53 70 L47 70 Z" fill="#000" stroke="#880000" stroke-width="1.5"/>
+      <rect x="30" y="87" width="7" height="12" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="40" y="87" width="7" height="14" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="50" y="87" width="7" height="14" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <rect x="60" y="87" width="7" height="12" rx="1" fill="#1a0000" stroke="#FF0000" stroke-width="1.5"/>
+      <line x1="26" y1="87" x2="74" y2="87" stroke="#FF0000" stroke-width="2"/>
+    </svg>
+    <div id="drawer-title">DARK SHADOW</div>
+    <div id="drawer-uid" data-i18n-prefix="UID: ">UID: ---</div>
+  </div>
+  <nav id="drawer-menu">
+    <div class="drawer-item active" data-action="home">
+      <span class="drawer-item-icon">&#127968;</span>
+      <span data-i18n="nav_home">HOME</span>
+    </div>
+    <div class="drawer-item" data-action="chat">
+      <span class="drawer-item-icon">&#128172;</span>
+      <span data-i18n="nav_chat">CHAT</span>
+    </div>
+    <div class="drawer-item" data-action="files">
+      <span class="drawer-item-icon">&#128193;</span>
+      <span data-i18n="nav_files">FILES</span>
+    </div>
+    <div class="drawer-item" data-action="profile">
+      <span class="drawer-item-icon">&#128100;</span>
+      <span data-i18n="nav_profile">PROFILE</span>
+    </div>
+    <div class="drawer-item" data-action="settings">
+      <span class="drawer-item-icon">&#9881;</span>
+      <span data-i18n="nav_settings">SETTINGS</span>
+    </div>
+    <div class="drawer-item" data-action="themes">
+      <span class="drawer-item-icon">&#127775;</span>
+      <span data-i18n="nav_themes">THEMES</span>
+    </div>
+    <div class="drawer-item logout" data-action="logout">
+      <span class="drawer-item-icon">&#128682;</span>
+      <span data-i18n="nav_logout">LOGOUT</span>
+    </div>
+  </nav>
+  <div id="drawer-footer">DARK SHADOW v2.0 &mdash; ENCRYPTED</div>
+</div>
+
+<!-- ══ SETTINGS MODAL ══ -->
+<div id="settings-overlay">
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div id="settings-header">
+      <div id="settings-title" data-i18n="nav_settings">&#9881; SETTINGS</div>
+      <button id="settings-close" aria-label="Close settings">&times;</button>
+    </div>
+    <div id="settings-body">
+      <!-- Language -->
+      <div class="setting-row">
+        <div class="setting-label" data-i18n="set_lang">LANGUAGE<small data-i18n="set_lang_sub">UI display language</small></div>
+        <div class="lang-btn-group">
+          <button class="lang-btn" id="lang-en" data-lang="en">EN</button>
+          <button class="lang-btn" id="lang-hi" data-lang="hi">HI</button>
+        </div>
+      </div>
+      <!-- DND -->
+      <div class="setting-row">
+        <div class="setting-label" data-i18n="set_dnd">DO NOT DISTURB<small data-i18n="set_dnd_sub">Mute notifications</small></div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-dnd" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <!-- Skull Cursor -->
+      <div class="setting-row">
+        <div class="setting-label" data-i18n="set_cursor">SKULL CURSOR<small data-i18n="set_cursor_sub">Custom cursor (desktop)</small></div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-cursor" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <!-- Session timeout -->
+      <div class="setting-row">
+        <div class="setting-label" data-i18n="set_sess_timeout">SESSION TIMEOUT<small data-i18n="set_sess_timeout_sub">Auto-redirect on inactivity</small></div>
+        <select class="setting-select" id="sel-idle-timeout">
+          <option value="300">5 min</option>
+          <option value="600">10 min</option>
+          <option value="1800">30 min</option>
+        </select>
+      </div>
+      <!-- Idle lock timer -->
+      <div class="setting-row">
+        <div class="setting-label" data-i18n="set_idle_lock">IDLE LOCK TIMER<small data-i18n="set_idle_lock_sub">Lock when idle</small></div>
+        <select class="setting-select" id="sel-lock-timer">
+          <option value="60">1 min</option>
+          <option value="300">5 min</option>
+          <option value="600">10 min</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FILES MODAL ══ -->
+<div id="files-overlay">
+  <div id="files-modal">
+    <div id="files-modal-title">&#128193; SECURE FILES</div>
+    <div id="files-modal-body">
+      NO FILES SHARED YET<br>
+      &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;<br>
+      FILES MODULE COMING SOON<br>
+      <span style="color:#220000;font-size:0.6rem;">ENCRYPTED TRANSFER PROTOCOL READY</span>
+    </div>
+    <button id="files-close-btn">CLOSE</button>
+  </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════
+     HTTPS ENFORCEMENT
+  ══════════════════════════════════════════════════ */
+  if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    location.replace('https:' + location.href.substring(5));
+  }
+
+  /* ══════════════════════════════════════════════════
+     FIREBASE INIT
+  ══════════════════════════════════════════════════ */
+  const firebaseConfig = {
+    apiKey: "AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
+    authDomain: "social-media-d6560.firebaseapp.com",
+    databaseURL: "https://social-media-d6560-default-rtdb.firebaseio.com",
+    projectId: "social-media-d6560",
+    storageBucket: "social-media-d6560.firebasestorage.app",
+    messagingSenderId: "1087459690036",
+    appId: "1:1087459690036:web:2619a9f8b48e05d561ec61"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Load saved theme from localStorage
+  (function(){try{var t=JSON.parse(localStorage.getItem('_ds_theme')||'{}');if(t&&t.accent){document.documentElement.style.setProperty('--red',t.accent);document.documentElement.style.setProperty('--dark-red',t.dim||t.accent);}}catch(e){}})();
+
+  /* ══════════════════════════════════════════════════
+     ANTI-DEBUGGING SECURITY
+  ══════════════════════════════════════════════════ */
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    const k = e.key, c = e.ctrlKey, s = e.shiftKey;
+    if (k === 'F12' ||
+        (c && s && ['I','i','J','j','C','c'].includes(k)) ||
+        (c && ['U','u','S','s'].includes(k))) {
+      e.preventDefault(); e.stopPropagation(); return false;
+    }
+  }, true);
+
+  setInterval(() => { try { console.clear(); } catch(_) {} }, 1000);
+
+  setInterval(() => {
+    const t0 = performance.now();
+    // eslint-disable-next-line no-debugger
+    debugger;
+    if (performance.now() - t0 > 100) location.reload();
+  }, 5000);
+
+  const _devCheck = setInterval(() => {
+    if (location.protocol === 'file:') return;
+    if ((window.outerWidth - window.innerWidth) > 160 || (window.outerHeight - window.innerHeight) > 160) {
+      document.body.innerHTML = '<div style="background:#000;color:#FF0000;font-family:monospace;padding:40px;font-size:1.2rem;text-align:center;">ACCESS DENIED</div>';
+      clearInterval(_devCheck);
+    }
+  }, 1500);
+
+  /* ══════════════════════════════════════════════════
+     HELPERS
+  ══════════════════════════════════════════════════ */
+  function encB64(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch(_) { return s; } }
+  function decB64(s) { try { return decodeURIComponent(escape(atob(s))); } catch(_) { return ''; } }
+
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch(_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch(_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch(_) {} }
+  };
+
+  /* ══════════════════════════════════════════════════
+     CONSTANTS
+  ══════════════════════════════════════════════════ */
+  const KEY_SESSION     = '_ds_session';
+  const KEY_TOKEN       = '_ds_tok';
+  const KEY_UID         = '_ds_uid';
+  const KEY_LOGIN_TIME  = '_ds_login_ts';
+  const KEY_LANG        = '_ds_lang';
+  const KEY_DND         = '_ds_dnd';
+  const KEY_CURSOR      = '_ds_cursor';
+  const KEY_IDLE_TMO    = '_ds_idle_tmo';
+  const KEY_LOCK_TMR    = '_ds_lock_tmr';
+  const CHAT_KEY        = 'owner_girlfriend';
+
+  /* ══════════════════════════════════════════════════
+     URL PARAMS
+  ══════════════════════════════════════════════════ */
+  const params   = new URLSearchParams(location.search);
+  const urlToken = params.get('session') || '';
+  const urlMode  = params.get('mode') || '';
+
+  /* ══════════════════════════════════════════════════
+     SESSION STATE
+  ══════════════════════════════════════════════════ */
+  let currentToken  = '';
+  let currentUserId = '';
+  let currentMode   = 'real';
+  let sessionValid  = false;
+
+  function getStoredSession() {
+    const raw = LS.get(KEY_SESSION);
+    if (!raw) return null;
+    try { return JSON.parse(decB64(raw)); } catch(_) { return null; }
+  }
+
+  function storeSession(obj) {
+    LS.set(KEY_SESSION, encB64(JSON.stringify(obj)));
+  }
+
+  /* ══════════════════════════════════════════════════
+     I18N
+  ══════════════════════════════════════════════════ */
+  const STRINGS = {
+    en: {
+      'sl_1': 'SYSTEM ONLINE...',
+      'sl_2': 'ENCRYPTION ACTIVE...',
+      'sl_3': 'ANONYMOUS MODE ENABLED...',
+      'section_connections': '\u25A0 RECENT CONNECTIONS',
+      'enter_chat': 'ENTER CHAT \u2192',
+      'nav_home': 'HOME',
+      'nav_chat': 'CHAT',
+      'nav_files': 'FILES',
+      'nav_profile': 'PROFILE',
+      'nav_settings': 'SETTINGS',
+      'nav_themes': 'THEMES',
+      'nav_logout': 'LOGOUT',
+      'set_lang': 'LANGUAGE',
+      'set_lang_sub': 'UI display language',
+      'set_dnd': 'DO NOT DISTURB',
+      'set_dnd_sub': 'Mute notifications',
+      'set_cursor': 'SKULL CURSOR',
+      'set_cursor_sub': 'Custom cursor (desktop)',
+      'set_sess_timeout': 'SESSION TIMEOUT',
+      'set_sess_timeout_sub': 'Auto-redirect on inactivity',
+      'set_idle_lock': 'IDLE LOCK TIMER',
+      'set_idle_lock_sub': 'Lock when idle',
+      'top_title': 'DARK SHADOW'
+    },
+    hi: {
+      'sl_1': '\u0938\u093f\u0938\u094d\u091f\u092e \u0911\u0928\u0932\u093e\u0907\u0928...',
+      'sl_2': '\u090f\u0928\u094d\u0915\u094d\u0930\u093f\u092a\u094d\u0936\u0928 \u0938\u0915\u094d\u0930\u093f\u092f...',
+      'sl_3': '\u0917\u0941\u092e\u0928\u093e\u092e \u092e\u094b\u0921 \u0938\u0915\u094d\u0937\u092e...',
+      'section_connections': '\u25A0 \u0939\u093e\u0932 \u0915\u0940 \u0915\u0928\u0947\u0915\u094d\u0936\u0928',
+      'enter_chat': '\u091a\u0948\u091f \u0916\u094b\u0932\u0947\u0902 \u2192',
+      'nav_home': '\u0939\u094b\u092e',
+      'nav_chat': '\u091a\u0948\u091f',
+      'nav_files': '\u092b\u093c\u093e\u0907\u0932',
+      'nav_profile': '\u092a\u094d\u0930\u094b\u092b\u093c\u093e\u0907\u0932',
+      'nav_settings': '\u0938\u0947\u091f\u093f\u0902\u0917',
+      'nav_themes': '\u0925\u0940\u092e',
+      'nav_logout': '\u0932\u0949\u0917\u0906\u0909\u091f',
+      'set_lang': '\u092d\u093e\u0937\u093e',
+      'set_lang_sub': 'UI \u092d\u093e\u0937\u093e',
+      'set_dnd': '\u092a\u0930\u0947\u0936\u093e\u0928 \u0928 \u0915\u0930\u0947\u0902',
+      'set_dnd_sub': '\u0938\u0942\u091a\u0928\u093e\u090f\u0902 \u092e\u094d\u092f\u0942\u091f \u0915\u0930\u0947\u0902',
+      'set_cursor': '\u0916\u094b\u092a\u0921\u093c\u0940 \u0915\u0930\u094d\u0938\u0930',
+      'set_cursor_sub': '\u0915\u0938\u094d\u091f\u092e \u0915\u0930\u094d\u0938\u0930 (desktop)',
+      'set_sess_timeout': '\u0938\u0947\u0936\u0928 \u0938\u092e\u092f\u0938\u0940\u092e\u093e',
+      'set_sess_timeout_sub': '\u0928\u093f\u0937\u094d\u0915\u094d\u0930\u093f\u092f\u0924\u093e \u092a\u0930 \u0930\u0940\u0921\u093e\u092f\u0930\u0947\u0915\u094d\u091f',
+      'set_idle_lock': '\u0906\u0907\u0921\u0932 \u0932\u0949\u0915 \u091f\u093e\u0907\u092e\u0930',
+      'set_idle_lock_sub': '\u0928\u093f\u0937\u094d\u0915\u094d\u0930\u093f\u092f \u0939\u094b\u0928\u0947 \u092a\u0930 \u0932\u0949\u0915',
+      'top_title': 'DARK SHADOW'
+    }
+  };
+
+  let currentLang = LS.get(KEY_LANG) || 'en';
+
+  function t(key) {
+    return (STRINGS[currentLang] && STRINGS[currentLang][key]) || STRINGS['en'][key] || key;
+  }
+
+  function applyI18n() {
+    // Status lines
+    const sl1t = document.getElementById('sl-1-text');
+    const sl2t = document.getElementById('sl-2-text');
+    const sl3t = document.getElementById('sl-3-text');
+    if (sl1t) sl1t.textContent = t('sl_1');
+    if (sl2t) sl2t.textContent = t('sl_2');
+    if (sl3t) sl3t.textContent = t('sl_3');
+
+    // Section title
+    const secConn = document.getElementById('section-connections');
+    if (secConn) secConn.textContent = t('section_connections');
+
+    // Top title
+    const topTitle = document.getElementById('top-title');
+    if (topTitle) topTitle.textContent = t('top_title');
+
+    // Bottom nav labels
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (key && STRINGS[currentLang] && STRINGS[currentLang][key]) {
+        el.textContent = STRINGS[currentLang][key];
+      } else if (key && STRINGS['en'][key]) {
+        el.textContent = STRINGS['en'][key];
+      }
+    });
+
+    // Enter chat buttons (re-render chat cards)
+    document.querySelectorAll('.enter-btn').forEach(btn => {
+      btn.textContent = t('enter_chat');
+    });
+
+    // Update lang button states
+    document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+    document.getElementById('lang-hi').classList.toggle('active', currentLang === 'hi');
+  }
+
+  /* ══════════════════════════════════════════════════
+     MATRIX RAIN
+  ══════════════════════════════════════════════════ */
+  (function initMatrix() {
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    let cols, drops;
+    const charSet = '01';
+    const fontSize = 13;
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      cols = Math.floor(canvas.width / fontSize);
+      drops = new Array(cols).fill(0).map(() => Math.random() * -120);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function draw() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < cols; i++) {
+        const ch = charSet[Math.floor(Math.random() * charSet.length)];
+        ctx.fillStyle = Math.random() > 0.93 ? '#FF4444' : '#770000';
+        ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(draw, 55);
+  })();
+
+  /* ══════════════════════════════════════════════════
+     PARTICLE EFFECTS
+  ══════════════════════════════════════════════════ */
+  (function initParticles() {
+    const canvas = document.getElementById('spark-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function spawn() {
+      // Random position across the screen
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: -0.3 - Math.random() * 0.8,
+        life: 0.8 + Math.random() * 0.2,
+        decay: 0.003 + Math.random() * 0.005,
+        size: 0.8 + Math.random() * 1.8,
+        color: Math.random() > 0.6 ? '#FF0000' : '#880000'
+      });
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (Math.random() > 0.6) spawn();
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        ctx.globalAlpha = p.life * 0.7;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        p.x += p.vx; p.y += p.vy;
+        p.life -= p.decay;
+      }
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+
+  /* ══════════════════════════════════════════════════
+     STATUS BAR ANIMATED CHECKMARKS
+  ══════════════════════════════════════════════════ */
+  function animateStatusLines() {
+    const lines = ['sl-1', 'sl-2', 'sl-3'];
+    lines.forEach((id, idx) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('visible');
+      }, 300 + idx * 500);
+    });
+  }
+
+  /* ══════════════════════════════════════════════════
+     SESSION TIMER
+  ══════════════════════════════════════════════════ */
+  function startSessionTimer() {
+    let loginTime = parseInt(LS.get(KEY_LOGIN_TIME) || '0', 10);
+    if (!loginTime) {
+      loginTime = Date.now();
+      LS.set(KEY_LOGIN_TIME, String(loginTime));
+    }
+
+    const timerEl = document.getElementById('session-timer');
+
+    function update() {
+      const elapsed = Math.floor((Date.now() - loginTime) / 1000);
+      const h = Math.floor(elapsed / 3600);
+      const m = Math.floor((elapsed % 3600) / 60);
+      const s = elapsed % 60;
+      const fmt = (n) => String(n).padStart(2, '0');
+      if (timerEl) {
+        timerEl.textContent = '[SESSION: ' + fmt(h) + ':' + fmt(m) + ':' + fmt(s) + ']';
+      }
+    }
+    update();
+    setInterval(update, 1000);
+  }
+
+  /* ══════════════════════════════════════════════════
+     IDLE LOCK
+  ══════════════════════════════════════════════════ */
+  let idleTimer = null;
+  let idleTimeout = 300; // seconds
+
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      navigateTo('index.html');
+    }, idleTimeout * 1000);
+  }
+
+  function initIdleLock() {
+    const stored = parseInt(LS.get(KEY_IDLE_TMR) || '300', 10);
+    idleTimeout = stored;
+    const sel = document.getElementById('sel-lock-timer');
+    if (sel) sel.value = String(stored);
+
+    ['mousemove', 'touchstart', 'keydown', 'click', 'scroll'].forEach(ev => {
+      window.addEventListener(ev, resetIdle, { passive: true });
+    });
+    resetIdle();
+  }
+
+  /* ══════════════════════════════════════════════════
+     PAGE TRANSITION
+  ══════════════════════════════════════════════════ */
+  function navigateTo(url) {
+    const overlay = document.getElementById('page-transition');
+    overlay.classList.add('go');
+    setTimeout(() => { window.location.href = url; }, 260);
+  }
+
+  /* ══════════════════════════════════════════════════
+     TIME AGO
+  ══════════════════════════════════════════════════ */
+  function timeAgo(ts) {
+    if (!ts) return '';
+    const diff = Math.floor((Date.now() - ts) / 1000);
+    if (diff < 10) return 'just now';
+    if (diff < 60) return diff + 's ago';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  /* ══════════════════════════════════════════════════
+     DECOY MODE UI
+  ══════════════════════════════════════════════════ */
+  function showDecoyUI() {
+    document.getElementById('decoy-banner').style.display = 'block';
+    document.getElementById('skeleton-area').style.display = 'none';
+    const list = document.getElementById('chat-list');
+    list.style.display = 'flex';
+    list.innerHTML = buildCardHTML({
+      username: 'GHOST_USER',
+      lastMessage: 'No messages',
+      lastMessageTime: null,
+      locked: false,
+      unread: 0,
+      status: 'offline',
+      userId: 'ghost',
+      isDecoy: true
+    });
+    // Attach button handler (no navigation in decoy)
+    const btn = list.querySelector('.enter-btn');
+    if (btn) btn.addEventListener('click', e => { e.stopPropagation(); });
+    const card = list.querySelector('.chat-card');
+    if (card) card.addEventListener('click', () => {});
+  }
+
+  /* ══════════════════════════════════════════════════
+     BUILD CHAT CARD HTML
+  ══════════════════════════════════════════════════ */
+  function buildCardHTML(data) {
+    const { username, lastMessage, lastMessageTime, locked, unread, status, userId, isDecoy } = data;
+    const timeStr   = lastMessageTime ? timeAgo(lastMessageTime) : '';
+    const statusDot = (status === 'online')
+      ? '<span class="card-status-dot"></span>'
+      : '<span class="card-status-dot offline"></span>';
+
+    let previewHTML = '';
+    if (locked) {
+      previewHTML = '<div class="card-preview redacted"><span class="lock-icon">&#128274;</span>&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;</div>';
+    } else if (!lastMessage || lastMessage === 'No messages') {
+      previewHTML = '<div class="card-preview" style="color:#330000;font-style:italic;">No messages yet</div>';
+    } else {
+      const preview = lastMessage.length > 45 ? lastMessage.substring(0, 45) + '...' : lastMessage;
+      previewHTML = '<div class="card-preview">' + escapeHTML(preview) + '</div>';
+    }
+
+    const badgeHTML = (unread > 0)
+      ? '<div class="unread-badge">' + (unread > 99 ? '99+' : unread) + '</div>'
+      : '<div class="unread-badge hidden">0</div>';
+
+    const lockLabel = locked ? '<span class="card-lock-label">&#128274; LOCKED</span>' : '<span class="card-lock-label" style="color:#2a0000;">&nbsp;</span>';
+
+    return `
+      <div class="chat-card" data-user="${escapeHTML(userId)}" data-decoy="${isDecoy ? '1' : '0'}">
+        <div class="card-header">
+          <div class="card-username">${statusDot}${escapeHTML(username)}</div>
+          <div class="card-right-meta">
+            <div class="card-time">${escapeHTML(timeStr)}</div>
+            ${badgeHTML}
+          </div>
+        </div>
+        ${previewHTML}
+        <div class="card-footer">
+          ${lockLabel}
+          <button class="enter-btn" data-user="${escapeHTML(userId)}">${t('enter_chat')}</button>
+        </div>
+      </div>`;
+  }
+
+  function escapeHTML(str) {
+    if (!str) return '';
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  /* ══════════════════════════════════════════════════
+     LOAD REAL DATA FROM FIREBASE
+  ══════════════════════════════════════════════════ */
+  function loadRealData() {
+    const uid = currentUserId || 'owner';
+    const otherUid = (uid === 'owner') ? 'girlfriend' : 'owner';
+
+    // Listen to chat data
+    db.ref('/chats/' + CHAT_KEY).on('value', (chatSnap) => {
+      const chatData = chatSnap.val() || {};
+      const locked        = chatData.locked || false;
+      const lastMessage   = chatData.lastMessage || '';
+      const lastMsgTime   = chatData.lastMessageTime || null;
+      const unreadKey     = 'unreadCount_' + uid;
+      const unread        = chatData[unreadKey] || 0;
+
+      // Listen to other user's status
+      db.ref('/users/' + otherUid).once('value').then(userSnap => {
+        const userData = userSnap.val() || {};
+        const username = userData.username || (otherUid === 'owner' ? 'SHADOW_01' : 'SHADOW_02');
+        const status   = userData.status || 'offline';
+
+        document.getElementById('skeleton-area').style.display = 'none';
+        const list = document.getElementById('chat-list');
+        list.style.display = 'flex';
+        list.innerHTML = buildCardHTML({
+          username, lastMessage, lastMessageTime: lastMsgTime,
+          locked, unread, status, userId: otherUid, isDecoy: false
+        });
+
+        // Attach card click handlers
+        attachCardHandlers(list);
+      }).catch(() => {
+        // Fallback: use defaults
+        document.getElementById('skeleton-area').style.display = 'none';
+        const list = document.getElementById('chat-list');
+        list.style.display = 'flex';
+        list.innerHTML = buildCardHTML({
+          username: (otherUid === 'owner' ? 'SHADOW_01' : 'SHADOW_02'),
+          lastMessage: chatData.lastMessage || '',
+          lastMessageTime: chatData.lastMessageTime || null,
+          locked: chatData.locked || false,
+          unread: chatData['unreadCount_' + uid] || 0,
+          status: 'offline',
+          userId: otherUid,
+          isDecoy: false
+        });
+        attachCardHandlers(list);
+      });
+    }, (error) => {
+      // Firebase read error — show empty state
+      document.getElementById('skeleton-area').style.display = 'none';
+      document.getElementById('empty-state').style.display = 'block';
+    });
+  }
+
+  function attachCardHandlers(list) {
+    list.querySelectorAll('.enter-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const card = btn.closest('.chat-card');
+        if (!card || card.dataset.decoy === '1') return;
+        const user = btn.dataset.user;
+        navigateTo('chat.html?user=' + encodeURIComponent(user) + '&session=' + encodeURIComponent(currentToken) + '&mode=' + encodeURIComponent(currentMode));
+      });
+    });
+    list.querySelectorAll('.chat-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (card.dataset.decoy === '1') return;
+        const user = card.dataset.user;
+        const btn = card.querySelector('.enter-btn');
+        if (btn) btn.click();
+      });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════
+     MAIN SCROLL PADDING — dynamic based on status bar
+  ══════════════════════════════════════════════════ */
+  function adjustLayout() {
+    const sb = document.getElementById('status-bar');
+    const mc = document.getElementById('main-content');
+    if (sb && mc) {
+      const sbH = sb.getBoundingClientRect().height;
+      mc.style.paddingTop = (sbH + 8) + 'px';
+    }
+  }
+
+  /* ══════════════════════════════════════════════════
+     SETTINGS
+  ══════════════════════════════════════════════════ */
+  function initSettings() {
+    // Load stored values
+    const dnd    = LS.get(KEY_DND) === '1';
+    const cursor = LS.get(KEY_CURSOR) === '1';
+    const idleTmo = LS.get(KEY_IDLE_TMO) || '300';
+    const lockTmr = LS.get(KEY_LOCK_TMR) || '300';
+
+    const tDnd  = document.getElementById('toggle-dnd');
+    const tCur  = document.getElementById('toggle-cursor');
+    const selIT = document.getElementById('sel-idle-timeout');
+    const selLT = document.getElementById('sel-lock-timer');
+
+    if (tDnd) tDnd.checked = dnd;
+    if (tCur) { tCur.checked = cursor; applyCursor(cursor); }
+    if (selIT) selIT.value = idleTmo;
+    if (selLT) selLT.value = lockTmr;
+
+    // DND
+    if (tDnd) tDnd.addEventListener('change', () => { LS.set(KEY_DND, tDnd.checked ? '1' : '0'); });
+
+    // Skull cursor
+    if (tCur) tCur.addEventListener('change', () => {
+      LS.set(KEY_CURSOR, tCur.checked ? '1' : '0');
+      applyCursor(tCur.checked);
+    });
+
+    // Idle timeout
+    if (selIT) selIT.addEventListener('change', () => { LS.set(KEY_IDLE_TMO, selIT.value); });
+
+    // Lock timer
+    if (selLT) selLT.addEventListener('change', () => {
+      const v = parseInt(selLT.value, 10);
+      LS.set(KEY_LOCK_TMR, selLT.value);
+      idleTimeout = v;
+      resetIdle();
+    });
+
+    // Language buttons
+    document.getElementById('lang-en').addEventListener('click', () => setLang('en'));
+    document.getElementById('lang-hi').addEventListener('click', () => setLang('hi'));
+  }
+
+  function applyCursor(on) {
+    document.body.classList.toggle('skull-cursor', on);
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    LS.set(KEY_LANG, lang);
+    applyI18n();
+  }
+
+  /* ══════════════════════════════════════════════════
+     DRAWER
+  ══════════════════════════════════════════════════ */
+  let drawerOpen = false;
+
+  function openDrawer() {
+    document.getElementById('side-drawer').classList.add('open');
+    document.getElementById('drawer-overlay').classList.add('open');
+    drawerOpen = true;
+  }
+
+  function closeDrawer() {
+    document.getElementById('side-drawer').classList.remove('open');
+    document.getElementById('drawer-overlay').classList.remove('open');
+    drawerOpen = false;
+  }
+
+  document.getElementById('hamburger-btn').addEventListener('click', () => {
+    drawerOpen ? closeDrawer() : openDrawer();
+  });
+  document.getElementById('drawer-overlay').addEventListener('click', closeDrawer);
+
+  document.querySelectorAll('.drawer-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const action = item.dataset.action;
+      closeDrawer();
+      handleNavAction(action);
+    });
+  });
+
+  /* ══════════════════════════════════════════════════
+     SETTINGS MODAL
+  ══════════════════════════════════════════════════ */
+  document.getElementById('settings-btn').addEventListener('click', openSettings);
+  document.getElementById('settings-close').addEventListener('click', closeSettings);
+  document.getElementById('settings-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('settings-overlay')) closeSettings();
+  });
+
+  function openSettings() {
+    document.getElementById('settings-overlay').classList.add('open');
+  }
+  function closeSettings() {
+    document.getElementById('settings-overlay').classList.remove('open');
+  }
+
+  /* ══════════════════════════════════════════════════
+     FILES MODAL
+  ══════════════════════════════════════════════════ */
+  document.getElementById('files-close-btn').addEventListener('click', () => {
+    document.getElementById('files-overlay').classList.remove('open');
+  });
+  document.getElementById('files-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('files-overlay')) {
+      document.getElementById('files-overlay').classList.remove('open');
+    }
+  });
+
+  function openFiles() {
+    document.getElementById('files-overlay').classList.add('open');
+  }
+
+  /* ══════════════════════════════════════════════════
+     BOTTOM NAV
+  ══════════════════════════════════════════════════ */
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      handleNavAction(tab.dataset.tab);
+    });
+  });
+
+  // Reset home tab as active since we're on home
+  document.getElementById('nav-home').classList.add('active');
+
+  function handleNavAction(action) {
+    switch(action) {
+      case 'home':
+        // Already here, just activate tab
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('nav-home').classList.add('active');
+        break;
+      case 'chat':
+        navigateTo('chat.html?session=' + encodeURIComponent(currentToken) + '&mode=' + encodeURIComponent(currentMode));
+        break;
+      case 'feed':
+        navigateTo('feed.html?session=' + encodeURIComponent(currentToken || '') + '&mode=' + encodeURIComponent(currentMode || ''));
+        break;
+      case 'files':
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('nav-files').classList.add('active');
+        openFiles();
+        break;
+      case 'profile':
+        navigateTo('profile.html?session=' + encodeURIComponent(currentToken) + '&mode=' + encodeURIComponent(currentMode));
+        break;
+      case 'settings':
+        openSettings();
+        break;
+      case 'themes':
+        // Themes placeholder
+        openSettings(); // open settings as fallback
+        break;
+      case 'logout':
+        doLogout();
+        break;
+    }
+  }
+
+  /* ══════════════════════════════════════════════════
+     LOGOUT
+  ══════════════════════════════════════════════════ */
+  function doLogout() {
+    LS.del(KEY_SESSION);
+    LS.del(KEY_TOKEN);
+    LS.del(KEY_LOGIN_TIME);
+    navigateTo('index.html');
+  }
+
+  /* ══════════════════════════════════════════════════
+     CONNECTION TERMINATED
+  ══════════════════════════════════════════════════ */
+  function showTerminated() {
+    const ts = document.getElementById('terminated-screen');
+    ts.classList.add('active');
+    LS.del(KEY_SESSION);
+    LS.del(KEY_TOKEN);
+    setTimeout(() => { navigateTo('index.html'); }, 3000);
+  }
+
+  /* ══════════════════════════════════════════════════
+     SINGLE DEVICE SESSION WATCHER
+  ══════════════════════════════════════════════════ */
+  function watchSession() {
+    if (!currentToken || !currentUserId) return;
+    db.ref('/sessions/' + currentUserId + '/token').on('value', snap => {
+      if (snap.exists() && snap.val() !== currentToken) {
+        showTerminated();
+      }
+    });
+  }
+
+  /* ══════════════════════════════════════════════════
+     SESSION VALIDATION
+  ══════════════════════════════════════════════════ */
+  async function validateSession() {
+    const isLocalFile = location.protocol === 'file:';
+
+    // ── LOCAL FILE MODE: skip Firebase, trust localStorage only ──
+    if (isLocalFile) {
+      // Check URL token matches localStorage
+      if (urlToken) {
+        const stored = getStoredSession();
+        if (stored && stored.token === urlToken) {
+          currentToken  = stored.token;
+          currentUserId = stored.userId || 'owner';
+          currentMode   = stored.mode || urlMode || 'real';
+          return true;
+        }
+        // URL token present but localStorage empty — accept it (just came from login)
+        if (urlToken.length > 8) {
+          currentToken  = urlToken;
+          currentUserId = LS.get(KEY_UID) || 'owner';
+          currentMode   = urlMode || 'real';
+          storeSession({ token: currentToken, userId: currentUserId, mode: currentMode });
+          return true;
+        }
+      }
+      // No URL token — check localStorage
+      const stored = getStoredSession();
+      if (stored && stored.token) {
+        currentToken  = stored.token;
+        currentUserId = stored.userId || 'owner';
+        currentMode   = stored.mode || 'real';
+        return true;
+      }
+      return false;
+    }
+
+    // ── ONLINE MODE: validate against Firebase ──
+
+    // 1. Check URL params first
+    if (urlToken) {
+      try {
+        const storedUid = LS.get(KEY_UID);
+        const uid = storedUid || 'owner';
+
+        const snap = await db.ref('/sessions/' + uid + '/token').get();
+        if (snap.exists() && snap.val() === urlToken) {
+          currentToken  = urlToken;
+          currentUserId = uid;
+          currentMode   = urlMode || 'real';
+
+          if (!urlMode) {
+            const modeSnap = await db.ref('/sessions/' + uid + '/mode').get();
+            if (modeSnap.exists()) currentMode = modeSnap.val();
+          }
+
+          storeSession({ token: currentToken, userId: currentUserId, mode: currentMode });
+          return true;
+        }
+      } catch(e) {
+        // Firebase error — fallback to localStorage
+        if (urlToken.length > 8) {
+          const stored = getStoredSession();
+          if (stored && stored.token === urlToken) {
+            currentToken  = stored.token;
+            currentUserId = stored.userId || 'owner';
+            currentMode   = stored.mode || urlMode || 'real';
+            return true;
+          }
+        }
+      }
+    }
+
+    // 2. Try localStorage stored session
+    const stored = getStoredSession();
+    if (stored && stored.token) {
+      try {
+        const snap = await db.ref('/sessions/' + (stored.userId || 'owner') + '/token').get();
+        if (snap.exists() && snap.val() === stored.token) {
+          currentToken  = stored.token;
+          currentUserId = stored.userId || 'owner';
+          currentMode   = stored.mode || 'real';
+          return true;
+        }
+      } catch(e) {
+        if (urlToken && stored.token === urlToken) {
+          currentToken  = stored.token;
+          currentUserId = stored.userId || 'owner';
+          currentMode   = stored.mode || (urlMode || 'real');
+          return true;
+        }
+      }
+    }
+
+    // 3. Try legacy _ds_tok key
+    const legacyRaw = LS.get(KEY_TOKEN);
+    if (legacyRaw) {
+      try {
+        const legacy = JSON.parse(decB64(legacyRaw));
+        if (legacy && legacy.token) {
+          const snap = await db.ref('/sessions/' + (legacy.userId || 'owner') + '/token').get();
+          if (snap.exists() && snap.val() === legacy.token) {
+            currentToken  = legacy.token;
+            currentUserId = legacy.userId || 'owner';
+            currentMode   = legacy.mode || 'real';
+            storeSession({ token: currentToken, userId: currentUserId, mode: currentMode });
+            return true;
+          }
+        }
+      } catch(e) {}
+    }
+
+    return false;
+  }
+
+  // ── INCOMING CALL DETECTION ──
+  let incomingCallRef = null;
+  let currentCallId = null;
+  let currentCallType = 'voice';
+
+  function startCallWatcher() {
+    if (location.protocol === 'file:') return; // skip on file://
+    try {
+      incomingCallRef = db.ref('/calls/owner_girlfriend');
+      incomingCallRef.on('value', function(snap) {
+        const data = snap.val();
+        if (!data) return;
+        if (data.status === 'ringing' && data.callee === currentUserId && data.caller !== currentUserId) {
+          currentCallId = data.callId || 'call_1';
+          currentCallType = data.callType || 'voice';
+          document.getElementById('call-caller-name').textContent = data.caller === 'owner' ? 'SHADOW_01' : 'SHADOW_02';
+          document.getElementById('call-type-label').textContent = 'INCOMING ' + currentCallType.toUpperCase() + ' CALL';
+          document.getElementById('incoming-call-overlay').style.display = 'flex';
+        } else if (data.status === 'ended' || data.status === 'connected' || data.status === 'missed') {
+          document.getElementById('incoming-call-overlay').style.display = 'none';
+        }
+      });
+    } catch(e) {}
+  }
+
+  function acceptIncomingCall() {
+    document.getElementById('incoming-call-overlay').style.display = 'none';
+    navigateTo('call.html?type=' + currentCallType + '&action=answer&session=' + encodeURIComponent(currentToken));
+  }
+
+  function rejectIncomingCall() {
+    document.getElementById('incoming-call-overlay').style.display = 'none';
+    try {
+      db.ref('/calls/owner_girlfriend').update({ status: 'ended' });
+    } catch(e) {}
+  }
+
+  // ── ANNOUNCEMENTS ──
+  function loadAnnouncement() {
+    if (location.protocol === 'file:') return;
+    try {
+      db.ref('/announcements/current').on('value', function(snap) {
+        const data = snap.val();
+        if (data && data.text) {
+          document.getElementById('announcement-text').textContent = data.text;
+          document.getElementById('announcement-banner').style.display = 'block';
+        } else {
+          document.getElementById('announcement-banner').style.display = 'none';
+        }
+      });
+    } catch(e) {}
+  }
+
+  // ── EMERGENCY ALERT ──
+  function loadEmergencyAlert() {
+    if (location.protocol === 'file:') return;
+    try {
+      db.ref('/system/emergencyAlert').on('value', function(snap) {
+        const data = snap.val();
+        if (data && data.active && data.message) {
+          document.getElementById('emergency-text').textContent = '⚠ ' + data.message;
+          document.getElementById('emergency-banner').style.display = 'block';
+        } else {
+          document.getElementById('emergency-banner').style.display = 'none';
+        }
+      });
+    } catch(e) {}
+  }
+
+  // ── MAINTENANCE MODE ──
+  function checkMaintenance() {
+    if (location.protocol === 'file:') return;
+    try {
+      db.ref('/system/maintenance').on('value', function(snap) {
+        const data = snap.val();
+        const screen = document.getElementById('maintenance-screen');
+        if (data && data.active) {
+          document.getElementById('maintenance-msg').textContent = data.message || 'System under maintenance. Please wait.';
+          screen.style.display = 'flex';
+        } else {
+          screen.style.display = 'none';
+        }
+      });
+    } catch(e) {}
+  }
+
+  // ── SET ONLINE STATUS ──
+  function setUserOnline() {
+    if (location.protocol === 'file:') return;
+    if (!currentUserId) return;
+    try {
+      db.ref('/users/' + currentUserId).update({
+        status: 'online',
+        lastSeen: Date.now()
+      });
+      // Set offline on page close
+      window.addEventListener('beforeunload', function() {
+        db.ref('/users/' + currentUserId).update({
+          status: 'offline',
+          lastSeen: Date.now()
+        });
+      });
+    } catch(e) {}
+  }
+
+  /* ══════════════════════════════════════════════════
+     BOOT
+  ══════════════════════════════════════════════════ */
+  async function boot() {
+    // Show status lines animation immediately
+    animateStatusLines();
+    startSessionTimer();
+
+    // Validate session
+    const valid = await validateSession();
+    if (!valid) {
+      // No valid session → redirect to index
+      navigateTo('index.html');
+      return;
+    }
+
+    sessionValid = true;
+    setUserOnline();
+    startCallWatcher();
+    loadAnnouncement();
+    loadEmergencyAlert();
+    checkMaintenance();
+
+    // Update drawer UID display
+    const drawerUid = document.getElementById('drawer-uid');
+    if (drawerUid) {
+      drawerUid.textContent = 'UID: ' + (currentUserId || 'UNKNOWN').toUpperCase();
+    }
+
+    // Apply stored settings
+    applyI18n();
+    initSettings();
+    initIdleLock();
+    adjustLayout();
+
+    // Adjust layout after resize
+    window.addEventListener('resize', adjustLayout);
+
+    // Watch for session changes (single device enforcement)
+    watchSession();
+
+    // Load data based on mode
+    if (currentMode === 'decoy') {
+      showDecoyUI();
+    } else {
+      // Show skeleton for 1.5s then load real data
+      setTimeout(() => {
+        loadRealData();
+      }, 1400);
+    }
+  }
+
+  boot();
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg) {
+        reg.addEventListener('updatefound', function() {
+          var newWorker = reg.installing;
+          newWorker.addEventListener('statechange', function() {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              var banner = document.createElement('div');
+              banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+              banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+              banner.onclick = function() { window.location.reload(); };
+              document.body.prepend(banner);
+            }
+          });
+        });
+      })
+      .catch(function(err) {});
+    navigator.serviceWorker.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'UPDATE_AVAILABLE') {
+        var banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+        banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+        banner.onclick = function() { window.location.reload(); };
+        document.body.prepend(banner);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

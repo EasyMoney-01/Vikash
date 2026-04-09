@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nositelinkssearchbox" />
+  <title>DARK SHADOW — Feed</title>
+
+  <!-- Firebase CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+  <style>
+    /* ===== RESET ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ===== CSS VARS ===== */
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1e1e1e;
+      --border: #262626;
+      --text-primary: #e0e0e0;
+      --text-secondary: #888;
+      --text-dim: #555;
+      --accent: #FF0000;
+      --accent-dim: #CC0000;
+      --green: #00CC66;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --topbar-h: 52px;
+      --bottomnav-h: 56px;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-size: 14px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 3px; height: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ===== APP SHELL ===== */
+    #app {
+      position: relative;
+      max-width: 480px;
+      margin: 0 auto;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ===== TOP BAR ===== */
+    #top-bar {
+      position: fixed;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      height: var(--topbar-h);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 200;
+    }
+
+    .topbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .topbar-logo svg { flex-shrink: 0; }
+    .topbar-logo-text {
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'Courier New', Courier, monospace;
+      letter-spacing: 3px;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .topbar-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 20px;
+      padding: 4px;
+      line-height: 1;
+      transition: color 0.15s, transform 0.15s;
+      display: flex; align-items: center;
+    }
+    .topbar-btn:active { transform: scale(0.88); color: var(--accent); }
+
+    /* ===== MAIN SCROLL AREA ===== */
+    #main-scroll {
+      position: fixed;
+      top: var(--topbar-h);
+      bottom: var(--bottomnav-h);
+      left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ===== STORIES ROW ===== */
+    #stories-section {
+      padding: 12px 0 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    #stories-scroll {
+      display: flex;
+      gap: 14px;
+      padding: 0 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #stories-scroll::-webkit-scrollbar { display: none; }
+
+    .story-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .story-ring {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      padding: 2px;
+      background: conic-gradient(var(--accent) 0%, var(--accent) 100%);
+      transition: opacity 0.2s;
+    }
+    .story-ring.seen {
+      background: conic-gradient(var(--text-dim) 0%, var(--text-dim) 100%);
+    }
+    .story-ring.add-story {
+      background: conic-gradient(var(--border) 0%, var(--border) 100%);
+    }
+    .story-avatar {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .story-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .story-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+      max-width: 64px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .story-add-icon {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-add-icon span {
+      font-size: 26px;
+      color: var(--text-secondary);
+      line-height: 1;
+      margin-top: -2px;
+    }
+
+    /* ===== POSTS FEED ===== */
+    #posts-feed {
+      padding-bottom: 8px;
+    }
+
+    /* ===== SKELETON ===== */
+    .skeleton-card {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .skeleton-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .sk { background: var(--surface2); border-radius: 4px; animation: shimmer 1.4s infinite; }
+    .sk-circle { border-radius: 50%; width: 36px; height: 36px; flex-shrink: 0; }
+    .sk-line { height: 12px; border-radius: 4px; }
+    .sk-media { width: 100%; aspect-ratio: 1; border-radius: 0; background: var(--surface2); animation: shimmer 1.4s infinite; }
+    @keyframes shimmer {
+      0% { opacity: 0.5; } 50% { opacity: 0.9; } 100% { opacity: 0.5; }
+    }
+
+    /* ===== POST CARD ===== */
+    .post-card {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    /* header */
+    .post-header {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+    .post-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .post-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .post-meta { flex: 1; }
+    .post-author {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .post-time {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .post-options {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 4px;
+      line-height: 1;
+      transition: background 0.15s;
+    }
+    .post-options:active { background: var(--surface2); }
+
+    /* media */
+    .post-media {
+      position: relative;
+      width: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    .post-media img,
+    .post-media video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+    }
+    .post-media video { cursor: pointer; }
+    .post-media.reel-media video {
+      aspect-ratio: 9 / 16;
+    }
+    .reel-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .mute-btn {
+      position: absolute;
+      bottom: 12px; right: 12px;
+      background: rgba(0,0,0,0.55);
+      border: none;
+      color: #fff;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    .mute-btn:active { background: rgba(255,0,0,0.4); }
+
+    /* double-tap heart */
+    .heart-burst {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 80px;
+      pointer-events: none;
+      opacity: 0;
+      transition: none;
+      z-index: 10;
+      filter: drop-shadow(0 0 12px #ff0000aa);
+    }
+    .heart-burst.pop {
+      animation: heartPop 0.75s ease forwards;
+    }
+    @keyframes heartPop {
+      0%   { transform: translate(-50%,-50%) scale(0); opacity: 1; }
+      30%  { transform: translate(-50%,-50%) scale(1.2); opacity: 1; }
+      60%  { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%,-50%) scale(1); opacity: 0; }
+    }
+
+    /* actions */
+    .post-actions {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      gap: 16px;
+    }
+    .action-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 22px;
+      padding: 2px;
+      line-height: 1;
+      display: flex; align-items: center;
+      transition: transform 0.15s, color 0.15s;
+    }
+    .action-btn:active { transform: scale(0.82); }
+    .action-btn.liked { color: var(--accent); }
+    .action-btn svg.heart-icon { transition: fill 0.2s, stroke 0.2s; }
+    .action-btn.liked svg.heart-icon { fill: var(--accent); stroke: var(--accent); }
+    .save-btn { margin-left: auto; }
+
+    /* caption area */
+    .post-info {
+      padding: 0 12px 10px;
+    }
+    .like-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .post-caption {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      margin-bottom: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .post-caption .cap-author {
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .view-comments {
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      margin-bottom: 3px;
+      display: block;
+    }
+    .view-comments:hover { color: var(--text-primary); }
+    .post-timestamp {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* ===== EMPTY STATE ===== */
+    #empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 24px;
+      text-align: center;
+      gap: 12px;
+    }
+    #empty-state .empty-icon { font-size: 48px; opacity: 0.4; }
+    #empty-state p { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
+
+    /* ===== BOTTOM NAV ===== */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      height: var(--bottomnav-h);
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 200;
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: var(--text-dim);
+      font-size: 9px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: color 0.15s;
+      padding: 6px 0;
+      border: none;
+      background: none;
+    }
+    .nav-item .nav-icon { font-size: 20px; line-height: 1; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item:active { color: var(--text-primary); }
+
+    /* ===== MODAL BASE ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: calc(100% - 32px);
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 1px;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px;
+      transition: color 0.15s;
+    }
+    .modal-close:hover { color: var(--accent); }
+
+    /* ===== CREATE POST MODAL ===== */
+    #create-modal .modal-box { max-height: 88vh; }
+
+    .tab-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      letter-spacing: 0.5px;
+    }
+    .tab-btn.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent);
+    }
+
+    .create-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      overflow: hidden;
+      background: var(--surface2);
+      position: relative;
+    }
+    .upload-zone:hover { border-color: var(--accent-dim); }
+    .upload-zone .uz-icon { font-size: 36px; opacity: 0.4; }
+    .upload-zone .uz-text { font-size: 12px; color: var(--text-secondary); }
+    .upload-zone img, .upload-zone video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    #file-input { display: none; }
+
+    .caption-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      resize: none;
+      min-height: 72px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .caption-input:focus { border-color: var(--accent-dim); }
+    .caption-input::placeholder { color: var(--text-dim); }
+
+    .post-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .post-btn:hover { background: var(--accent-dim); }
+    .post-btn:active { transform: scale(0.97); }
+    .post-btn:disabled { background: var(--surface2); color: var(--text-dim); cursor: not-allowed; }
+
+    /* ===== COMMENTS MODAL ===== */
+    .comments-list {
+      max-height: 50vh;
+      overflow-y: auto;
+      padding: 12px 16px;
+    }
+    .comment-item {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .comment-avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--surface2);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .comment-body { flex: 1; }
+    .comment-author {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .comment-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .comment-time {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+    .comment-empty {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      padding: 20px 0;
+    }
+    .comment-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .comment-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .comment-input:focus { border-color: var(--accent-dim); }
+    .comment-input::placeholder { color: var(--text-dim); }
+    .comment-send {
+      background: var(--accent);
+      border: none;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      font-size: 16px;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .comment-send:active { background: var(--accent-dim); transform: scale(0.9); }
+
+    /* ===== OPTIONS MENU ===== */
+    #options-menu {
+      position: fixed;
+      z-index: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-width: 150px;
+      overflow: hidden;
+      animation: fadeIn 0.15s ease;
+      display: none;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .options-item {
+      padding: 13px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: background 0.12s;
+      border-bottom: 1px solid var(--border);
+    }
+    .options-item:last-child { border-bottom: none; }
+    .options-item:hover { background: var(--surface2); }
+    .options-item.danger { color: var(--accent); }
+
+    /* ===== STORY VIEWER ===== */
+    #story-viewer {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 700;
+      display: none;
+      flex-direction: column;
+    }
+    #story-viewer.open { display: flex; }
+
+    .story-progress-bar {
+      display: flex;
+      gap: 4px;
+      padding: 10px 12px 6px;
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+    }
+    .story-seg {
+      flex: 1;
+      height: 2px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .story-seg-fill {
+      height: 100%;
+      background: #fff;
+      width: 0%;
+      transition: width linear;
+    }
+
+    .story-top {
+      position: absolute;
+      top: 22px; left: 12px; right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .story-user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .story-user-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .story-author-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    }
+    .story-ts {
+      font-size: 11px;
+      color: rgba(255,255,255,0.7);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    }
+    .story-close-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 24px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px;
+    }
+
+    .story-media-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .story-media-wrap img,
+    .story-media-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .story-tap-left, .story-tap-right {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 40%;
+      z-index: 9;
+    }
+    .story-tap-left  { left: 0; }
+    .story-tap-right { right: 0; }
+
+    /* ===== EDIT CAPTION MODAL ===== */
+    #edit-modal .modal-box { max-width: 380px; }
+    .edit-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--bottomnav-h) + 14px);
+      left: 50%; transform: translateX(-50%);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 13px;
+      padding: 9px 20px;
+      border-radius: 20px;
+      z-index: 900;
+      opacity: 0;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+
+    /* ===== UPLOAD PROGRESS ===== */
+    #upload-progress {
+      position: fixed;
+      bottom: calc(var(--bottomnav-h) + 50px);
+      left: 50%; transform: translateX(-50%);
+      width: 220px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      z-index: 800;
+      display: none;
+    }
+    #upload-progress.show { display: block; }
+    .up-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+    .up-bar { height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+    .up-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+
+    /* ===== SCROLLED FAB shadow at top ===== */
+    #main-scroll.scrolled-header { box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FF0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DARK SHADOW">
+</head>
+<body>
+
+<!-- ===== APP SHELL ===== -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <header id="top-bar">
+    <a class="topbar-logo" href="home.html">
+      <!-- Red skull SVG -->
+      <svg width="22" height="22" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="#1a0000" stroke="#FF0000" stroke-width="4"/>
+        <ellipse cx="33" cy="50" rx="13" ry="14" fill="#000"/>
+        <ellipse cx="67" cy="50" rx="13" ry="14" fill="#000"/>
+        <ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000"/>
+        <ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000"/>
+        <path d="M38 88 L38 100 M50 88 L50 100 M62 88 L62 100" stroke="#FF0000" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="topbar-logo-text" style="font-family:'Courier New',Courier,monospace;letter-spacing:3px;">DARK SHADOW</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="topbar-btn" title="Search" id="search-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="topbar-btn" title="Create Post" id="open-create-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="3"/><path d="M8.5 2.5v0M15.5 2.5v0"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SCROLL -->
+  <main id="main-scroll">
+
+    <!-- STORIES -->
+    <section id="stories-section">
+      <div id="stories-scroll">
+        <!-- Your story -->
+        <div class="story-item" id="add-story-btn">
+          <div class="story-ring add-story">
+            <div class="story-add-icon">
+              <span>+</span>
+            </div>
+          </div>
+          <span class="story-label">Your Story</span>
+        </div>
+        <!-- Other stories rendered by JS -->
+      </div>
+    </section>
+
+    <!-- POSTS FEED -->
+    <div id="posts-feed">
+      <!-- Skeleton loaders -->
+      <div class="skeleton-card" id="sk1">
+        <div class="skeleton-header">
+          <div class="sk sk-circle"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <div class="sk sk-line" style="width:40%"></div>
+            <div class="sk sk-line" style="width:25%"></div>
+          </div>
+        </div>
+        <div class="sk sk-media"></div>
+      </div>
+      <div class="skeleton-card" id="sk2">
+        <div class="skeleton-header">
+          <div class="sk sk-circle"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <div class="sk sk-line" style="width:35%"></div>
+            <div class="sk sk-line" style="width:20%"></div>
+          </div>
+        </div>
+        <div class="sk sk-media"></div>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="empty-state">
+      <div class="empty-icon">📷</div>
+      <p>No posts yet.<br>Be the first to share a moment.</p>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav">
+    <a class="nav-item" href="home.html">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </a>
+    <a class="nav-item" href="chat.html">
+      <span class="nav-icon">💬</span>
+      <span>Chat</span>
+    </a>
+    <a class="nav-item active" href="feed.html">
+      <span class="nav-icon">📸</span>
+      <span>Feed</span>
+    </a>
+    <a class="nav-item" href="call.html">
+      <span class="nav-icon">📁</span>
+      <span>Files</span>
+    </a>
+    <a class="nav-item" href="profile.html">
+      <span class="nav-icon">👤</span>
+      <span>Profile</span>
+    </a>
+  </nav>
+
+</div><!-- /#app -->
+
+<!-- ===== CREATE POST MODAL ===== -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">NEW POST</span>
+      <button class="modal-close" id="close-create-btn">✕</button>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" data-tab="photo">📷 Photo</button>
+      <button class="tab-btn" data-tab="video">🎬 Video</button>
+      <button class="tab-btn" data-tab="reel">🎞 Reel</button>
+    </div>
+    <div class="create-body">
+      <div class="upload-zone" id="upload-zone">
+        <span class="uz-icon">🖼</span>
+        <span class="uz-text">Tap to choose media</span>
+      </div>
+      <input type="file" id="file-input" accept="image/*" />
+      <textarea class="caption-input" id="caption-input" placeholder="Write a caption..." rows="3" maxlength="500"></textarea>
+      <button class="post-btn" id="submit-post-btn" disabled>POST</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COMMENTS MODAL ===== -->
+<div class="modal-overlay" id="comments-modal">
+  <div class="modal-box" style="max-height:80vh;">
+    <div class="modal-header">
+      <span class="modal-title">COMMENTS</span>
+      <button class="modal-close" id="close-comments-btn">✕</button>
+    </div>
+    <div class="comments-list" id="comments-list"></div>
+    <div class="comment-input-row">
+      <input type="text" class="comment-input" id="comment-input" placeholder="Add a comment..." maxlength="300" />
+      <button class="comment-send" id="comment-send-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT CAPTION MODAL ===== -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-box" id="edit-modal-box">
+    <div class="modal-header">
+      <span class="modal-title">EDIT CAPTION</span>
+      <button class="modal-close" id="close-edit-btn">✕</button>
+    </div>
+    <div class="edit-body">
+      <textarea class="caption-input" id="edit-caption-input" placeholder="Caption..." rows="4" maxlength="500"></textarea>
+      <button class="post-btn" id="save-edit-btn">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OPTIONS MENU ===== -->
+<div id="options-menu">
+  <div class="options-item" id="opt-edit">Edit Caption</div>
+  <div class="options-item danger" id="opt-delete">Delete Post</div>
+</div>
+
+<!-- ===== STORY VIEWER ===== -->
+<div id="story-viewer">
+  <div class="story-progress-bar" id="story-progress-bar"></div>
+  <div class="story-top">
+    <div class="story-user-info">
+      <div class="story-user-avatar" id="story-viewer-avatar">
+        <svg width="18" height="18" viewBox="0 0 100 110" fill="none"><path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="#1a0000" stroke="#FF0000" stroke-width="5"/><ellipse cx="33" cy="50" rx="13" ry="14" fill="#000"/><ellipse cx="67" cy="50" rx="13" ry="14" fill="#000"/><ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000"/><ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000"/></svg>
+      </div>
+      <div>
+        <div class="story-author-name" id="story-viewer-name">—</div>
+        <div class="story-ts" id="story-viewer-ts"></div>
+      </div>
+    </div>
+    <button class="story-close-btn" id="story-close-btn">✕</button>
+  </div>
+  <div class="story-media-wrap" id="story-media-wrap"></div>
+  <div class="story-tap-left"  id="story-tap-left"></div>
+  <div class="story-tap-right" id="story-tap-right"></div>
+</div>
+
+<!-- Hidden story file input -->
+<input type="file" id="story-file-input" accept="image/*,video/*" style="display:none" />
+
+<!-- ===== TOAST ===== -->
+<div id="toast"></div>
+
+<!-- ===== UPLOAD PROGRESS ===== -->
+<div id="upload-progress">
+  <div class="up-label" id="up-label">Uploading...</div>
+  <div class="up-bar"><div class="up-fill" id="up-fill"></div></div>
+</div>
+
+<!-- ===== MAIN SCRIPT ===== -->
+<script>
+'use strict';
+
+/* ---------- SECURITY ---------- */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key)) ||
+      (e.ctrlKey && e.key === 'u')) e.preventDefault();
+});
+if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+  // ok
+} else if (location.protocol !== 'file:') {
+  location.replace('https://' + location.host + location.pathname);
+}
+
+/* ---------- SESSION CHECK ---------- */
+const IS_FILE_MODE = location.protocol === 'file:';
+const session = localStorage.getItem('_ds_session') || localStorage.getItem('_ds_tok');
+const myUid   = localStorage.getItem('_ds_uid') || 'owner';
+
+if (!session && !IS_FILE_MODE) {
+  location.replace('index.html');
+}
+
+/* ---------- USER CONFIG ---------- */
+const USERS = {
+  owner: { name: 'SHADOW_01', avatar: '' },
+  girlfriend: { name: 'SHADOW_02', avatar: '' }
+};
+const otherUid = myUid === 'owner' ? 'girlfriend' : 'owner';
+const myName   = USERS[myUid]?.name || myUid;
+
+/* ---------- MOCK DATA (file:// mode) ---------- */
+const MOCK_SVG_1 = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%231a0000'/><stop offset='1' stop-color='%23000'/></linearGradient></defs><rect width='600' height='600' fill='url(%23g)'/><text x='300' y='280' font-family='monospace' font-size='64' fill='%23FF0000' text-anchor='middle' opacity='0.6'>🖤</text><text x='300' y='370' font-family='monospace' font-size='22' fill='%23880000' text-anchor='middle'>DARK SHADOW</text></svg>`;
+const MOCK_SVG_2 = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><defs><radialGradient id='r'><stop offset='0' stop-color='%23200010'/><stop offset='1' stop-color='%23000'/></radialGradient></defs><rect width='600' height='600' fill='url(%23r)'/><text x='300' y='280' font-family='monospace' font-size='64' fill='%23CC0000' text-anchor='middle' opacity='0.5'>👁</text><text x='300' y='370' font-family='monospace' font-size='22' fill='%23660000' text-anchor='middle'>Always Watching</text></svg>`;
+
+const MOCK_POSTS = [
+  { id: 'p1', author: 'owner', authorName: 'SHADOW_01', authorAvatar: '',
+    type: 'photo', mediaUrl: MOCK_SVG_1,
+    caption: 'In the shadows... 🖤',
+    timestamp: Date.now() - 3600000, likeCount: 1, commentsCount: 0,
+    likes: { owner: true, girlfriend: false } },
+  { id: 'p2', author: 'girlfriend', authorName: 'SHADOW_02', authorAvatar: '',
+    type: 'photo', mediaUrl: MOCK_SVG_2,
+    caption: 'Always watching 👁',
+    timestamp: Date.now() - 7200000, likeCount: 1, commentsCount: 1,
+    likes: { owner: false, girlfriend: true } }
+];
+
+/* ---------- FIREBASE ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
+  authDomain: "social-media-d6560.firebaseapp.com",
+  databaseURL: "https://social-media-d6560-default-rtdb.firebaseio.com",
+  projectId: "social-media-d6560",
+  storageBucket: "social-media-d6560.firebasestorage.app",
+  messagingSenderId: "1087459690036",
+  appId: "1:1087459690036:web:2619a9f8b48e05d561ec61"
+};
+
+let db = null, storage = null, firebaseReady = false;
+if (!IS_FILE_MODE) {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    storage = firebase.storage();
+    firebaseReady = true;
+  } catch(e) { console.warn('Firebase init failed:', e); }
+}
+
+/* ---------- HELPERS ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+};
+
+function showToast(msg, dur = 2200) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function timeAgo(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+function skullSVG(size = 22) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 110" fill="none"><path d="M50 5 C20 5,4 28,4 52 C4 68,12 80,26 87 L26 100 L74 100 L74 87 C88 80,96 68,96 52 C96 28,80 5,50 5 Z" fill="#1a0000" stroke="#FF0000" stroke-width="5"/><ellipse cx="33" cy="50" rx="13" ry="14" fill="#000"/><ellipse cx="67" cy="50" rx="13" ry="14" fill="#000"/><ellipse cx="33" cy="50" rx="7" ry="8" fill="#FF0000"/><ellipse cx="67" cy="50" rx="7" ry="8" fill="#FF0000"/></svg>`;
+}
+
+function avatarHTML(avatarUrl, size = 22) {
+  if (avatarUrl) return `<img src="${avatarUrl}" alt="" />`;
+  return skullSVG(size);
+}
+
+function showUploadProgress(label) {
+  $('up-label').textContent = label || 'Uploading...';
+  $('up-fill').style.width = '0%';
+  $('upload-progress').classList.add('show');
+}
+function setUploadProgress(pct) {
+  $('up-fill').style.width = Math.min(100, pct) + '%';
+}
+function hideUploadProgress() {
+  $('upload-progress').classList.remove('show');
+}
+
+function compressImage(file, maxPx = 1080) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxPx || h > maxPx) {
+        if (w > h) { h = Math.round(h * maxPx / w); w = maxPx; }
+        else       { w = Math.round(w * maxPx / h); h = maxPx; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => { URL.revokeObjectURL(url); resolve(blob || file); }, 'image/jpeg', 0.88);
+    };
+    img.onerror = () => resolve(file);
+    img.src = url;
+  });
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+/* ---------- POSTS STATE ---------- */
+let postsCache = {};   // id -> post object
+let currentCommentPostId = null;
+let currentEditPostId    = null;
+let currentOptionsPostId = null;
+
+/* ---------- SKULL DEFAULT AVATARS (inline) ---------- */
+
+/* ---------- RENDER SKULL AVATAR ---------- */
+function renderAvatar(avatarUrl, containerEl, size) {
+  if (avatarUrl) {
+    containerEl.innerHTML = `<img src="${avatarUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+  } else {
+    containerEl.innerHTML = skullSVG(size);
+  }
+}
+
+/* ========================================
+   STORIES
+   ======================================== */
+let storiesData = [];
+let currentStoryIdx = 0;
+let storyTimer = null;
+let storyProgressInterval = null;
+
+function loadStories() {
+  if (IS_FILE_MODE || !firebaseReady) { renderStoriesRow([]); return; }
+  const now = Date.now();
+  db.ref('feed/stories').orderByChild('timestamp').once('value', snap => {
+    const list = [];
+    snap.forEach(child => {
+      const s = child.val();
+      if (s && s.expiresAt > now) {
+        list.push({ id: child.key, ...s });
+      }
+    });
+    storiesData = list;
+    renderStoriesRow(list);
+  });
+}
+
+function renderStoriesRow(list) {
+  const scroll = $('stories-scroll');
+  // remove old story items (keep first "add" item)
+  const addBtn = $('add-story-btn');
+  scroll.innerHTML = '';
+  scroll.appendChild(addBtn);
+
+  // group by author, pick latest per author
+  const byAuthor = {};
+  list.forEach(s => {
+    if (!byAuthor[s.author] || s.timestamp > byAuthor[s.author].timestamp) {
+      byAuthor[s.author] = s;
+    }
+  });
+
+  Object.values(byAuthor).forEach(story => {
+    const seen = story.viewedBy && story.viewedBy[myUid];
+    const userName = USERS[story.author]?.name || story.author;
+    const wrap = el('div', 'story-item');
+    wrap.dataset.storyAuthor = story.author;
+    wrap.innerHTML = `
+      <div class="story-ring${seen ? ' seen' : ''}">
+        <div class="story-avatar">${avatarHTML(story.authorAvatar || '', 36)}</div>
+      </div>
+      <span class="story-label">${userName}</span>
+    `;
+    wrap.addEventListener('click', () => openStoryViewer(story.author));
+    scroll.appendChild(wrap);
+  });
+}
+
+function openStoryViewer(authorFilter) {
+  const list = storiesData.filter(s => s.author === authorFilter);
+  if (!list.length) return;
+  list.sort((a,b) => a.timestamp - b.timestamp);
+
+  // Build viewer
+  const viewer = $('story-viewer');
+  viewer.classList.add('open');
+  currentStoryIdx = 0;
+  renderStoryViewerSlide(list, 0);
+
+  // Progress segments
+  const bar = $('story-progress-bar');
+  bar.innerHTML = list.map(() => `<div class="story-seg"><div class="story-seg-fill"></div></div>`).join('');
+
+  $('story-tap-left').onclick  = () => { clearStoryTimer(); if (currentStoryIdx > 0) { currentStoryIdx--; renderStoryViewerSlide(list, currentStoryIdx); startStoryProgress(list); } };
+  $('story-tap-right').onclick = () => { clearStoryTimer(); currentStoryIdx++; if (currentStoryIdx >= list.length) closeStoryViewer(); else { renderStoryViewerSlide(list, currentStoryIdx); startStoryProgress(list); } };
+
+  startStoryProgress(list);
+  // mark viewed
+  markStoryViewed(list[0]);
+}
+
+function renderStoryViewerSlide(list, idx) {
+  const story = list[idx];
+  const wrap = $('story-media-wrap');
+  wrap.innerHTML = '';
+  if (story.type === 'video') {
+    const v = el('video');
+    v.src = story.mediaUrl;
+    v.autoplay = true;
+    v.loop = false;
+    v.playsInline = true;
+    v.style.cssText = 'width:100%;height:100%;object-fit:contain;';
+    wrap.appendChild(v);
+  } else {
+    const img = el('img');
+    img.src = story.mediaUrl;
+    img.style.cssText = 'width:100%;height:100%;object-fit:contain;';
+    wrap.appendChild(img);
+  }
+  $('story-viewer-name').textContent = USERS[story.author]?.name || story.author;
+  $('story-viewer-ts').textContent   = timeAgo(story.timestamp);
+  renderAvatar(story.authorAvatar || '', $('story-viewer-avatar'), 20);
+  markStoryViewed(story);
+}
+
+function markStoryViewed(story) {
+  if (!firebaseReady || !story) return;
+  db.ref(`feed/stories/${story.id}/viewedBy/${myUid}`).set(true);
+}
+
+function startStoryProgress(list) {
+  clearStoryTimer();
+  const dur = 5000;
+  const segs = $('story-progress-bar').querySelectorAll('.story-seg-fill');
+  segs.forEach((s, i) => { s.style.transition = 'none'; s.style.width = i < currentStoryIdx ? '100%' : '0%'; });
+  if (!segs[currentStoryIdx]) return;
+  const fill = segs[currentStoryIdx];
+  requestAnimationFrame(() => {
+    fill.style.transition = `width ${dur}ms linear`;
+    fill.style.width = '100%';
+  });
+  storyTimer = setTimeout(() => {
+    currentStoryIdx++;
+    if (currentStoryIdx >= list.length) { closeStoryViewer(); return; }
+    renderStoryViewerSlide(list, currentStoryIdx);
+    startStoryProgress(list);
+  }, dur);
+}
+
+function clearStoryTimer() {
+  clearTimeout(storyTimer);
+}
+
+function closeStoryViewer() {
+  clearStoryTimer();
+  $('story-viewer').classList.remove('open');
+  $('story-media-wrap').innerHTML = '';
+  loadStories();
+}
+
+$('story-close-btn').addEventListener('click', closeStoryViewer);
+
+/* ADD STORY */
+$('add-story-btn').addEventListener('click', () => $('story-file-input').click());
+$('story-file-input').addEventListener('change', async function() {
+  const file = this.files[0];
+  if (!file) return;
+  this.value = '';
+  if (IS_FILE_MODE || !firebaseReady) { showToast('Story upload not available in file:// mode'); return; }
+  const isVideo = file.type.startsWith('video/');
+  const ext = isVideo ? 'mp4' : 'jpg';
+  const ts  = Date.now();
+  const path = `feed/stories/${myUid}/${ts}.${ext}`;
+  showUploadProgress('Uploading story...');
+  try {
+    const ref = storage.ref(path);
+    const task = ref.put(file);
+    task.on('state_changed', snap => setUploadProgress(snap.bytesTransferred / snap.totalBytes * 100));
+    await task;
+    const url = await ref.getDownloadURL();
+    const storyId = genId();
+    await db.ref(`feed/stories/${storyId}`).set({
+      id: storyId,
+      author: myUid,
+      authorName: myName,
+      authorAvatar: '',
+      mediaUrl: url,
+      type: isVideo ? 'video' : 'photo',
+      timestamp: ts,
+      expiresAt: ts + 86400000,
+      viewedBy: { [myUid]: true }
+    });
+    hideUploadProgress();
+    showToast('Story posted!');
+    loadStories();
+  } catch(e) { hideUploadProgress(); showToast('Upload failed: ' + e.message); }
+});
+
+/* ========================================
+   POSTS
+   ======================================== */
+function loadPosts() {
+  if (IS_FILE_MODE || !firebaseReady) {
+    hideSkeleton();
+    renderPosts(MOCK_POSTS);
+    return;
+  }
+  db.ref('feed/posts').orderByChild('timestamp').on('value', snap => {
+    hideSkeleton();
+    const posts = [];
+    snap.forEach(child => posts.push({ id: child.key, ...child.val() }));
+    posts.reverse();
+    posts.forEach(p => { postsCache[p.id] = p; });
+    renderPosts(posts);
+  });
+}
+
+function hideSkeleton() {
+  const s1 = $('sk1'), s2 = $('sk2');
+  if (s1) s1.remove();
+  if (s2) s2.remove();
+}
+
+function renderPosts(posts) {
+  const feed = $('posts-feed');
+  // clear existing post cards
+  feed.querySelectorAll('.post-card').forEach(c => c.remove());
+
+  if (!posts.length) {
+    $('empty-state').style.display = 'flex';
+    return;
+  }
+  $('empty-state').style.display = 'none';
+
+  posts.forEach(post => {
+    const card = buildPostCard(post);
+    feed.appendChild(card);
+    if ((post.type === 'video' || post.type === 'reel')) {
+      setupVideoAutoplay(card.querySelector('video'));
+    }
+  });
+}
+
+function buildPostCard(post) {
+  const card = el('article', 'post-card');
+  card.dataset.id = post.id;
+
+  const isLiked = !!(post.likes && post.likes[myUid]);
+  const isOwn   = post.author === myUid;
+  const likeCount = post.likeCount || 0;
+  const commentCount = post.commentsCount || 0;
+
+  /* Header */
+  const header = el('div', 'post-header');
+  const avDiv  = el('div', 'post-avatar');
+  renderAvatar(post.authorAvatar || '', avDiv, 22);
+  const metaDiv = el('div', 'post-meta');
+  metaDiv.innerHTML = `<div class="post-author">${escHtml(post.authorName || post.author)}</div><div class="post-time">${timeAgo(post.timestamp)}</div>`;
+  const optBtn = el('button', 'post-options');
+  optBtn.innerHTML = '···';
+  optBtn.style.visibility = isOwn ? 'visible' : 'hidden';
+  optBtn.addEventListener('click', e => openOptionsMenu(e, post.id));
+  header.append(avDiv, metaDiv, optBtn);
+
+  /* Media */
+  const mediaWrap = el('div', 'post-media' + (post.type === 'reel' ? ' reel-media' : ''));
+  const heartBurst = el('div', 'heart-burst', '❤️');
+  mediaWrap.appendChild(heartBurst);
+
+  if (post.type === 'video' || post.type === 'reel') {
+    const vid = el('video');
+    vid.src = post.mediaUrl;
+    vid.muted = true;
+    vid.loop  = post.type === 'reel';
+    vid.playsInline = true;
+    vid.preload = 'metadata';
+    mediaWrap.appendChild(vid);
+    if (post.type === 'reel') {
+      mediaWrap.appendChild(el('div', 'reel-badge', 'REEL'));
+      const muteBtn = el('button', 'mute-btn', '🔇');
+      muteBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        muteBtn.textContent = vid.muted ? '🔇' : '🔊';
+      });
+      mediaWrap.appendChild(muteBtn);
+    }
+  } else {
+    const img = el('img');
+    img.src = post.mediaUrl;
+    img.alt = '';
+    img.loading = 'lazy';
+    mediaWrap.appendChild(img);
+  }
+
+  /* Double-tap like */
+  let lastTap = 0;
+  mediaWrap.addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastTap < 320) {
+      doubleTapLike(post.id, heartBurst, card);
+    }
+    lastTap = now;
+  });
+
+  /* Actions */
+  const actions = el('div', 'post-actions');
+  // Like button with heart SVG
+  const likeBtn = el('button', 'action-btn' + (isLiked ? ' liked' : ''));
+  likeBtn.dataset.postId = post.id;
+  likeBtn.innerHTML = `<svg class="heart-icon" width="22" height="22" viewBox="0 0 24 24" fill="${isLiked ? '#FF0000' : 'none'}" stroke="${isLiked ? '#FF0000' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+  likeBtn.addEventListener('click', () => toggleLike(post.id, likeBtn, card));
+
+  // Comment button
+  const commentBtn = el('button', 'action-btn');
+  commentBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+  commentBtn.addEventListener('click', () => openComments(post.id));
+
+  // Share to chat button
+  const shareBtn = el('button', 'action-btn');
+  shareBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+  shareBtn.addEventListener('click', () => shareToChat(post));
+
+  // Save button
+  const saveBtn = el('button', 'action-btn save-btn');
+  saveBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 21 12 16 5 21 5 3 19 3 19 21"/></svg>`;
+  saveBtn.addEventListener('click', () => { saveBtn.style.color = '#FF0000'; showToast('Saved'); });
+
+  actions.append(likeBtn, commentBtn, shareBtn, saveBtn);
+
+  /* Info */
+  const info = el('div', 'post-info');
+  const likeCountEl = el('div', 'like-count');
+  likeCountEl.textContent = likeCount === 1 ? '1 like' : likeCount + ' likes';
+  likeCountEl.dataset.postId = post.id;
+
+  const capEl = el('div', 'post-caption');
+  capEl.innerHTML = `<span class="cap-author">${escHtml(post.authorName || post.author)}</span>${escHtml(post.caption || '')}`;
+
+  const viewCmtEl = el('span', 'view-comments');
+  viewCmtEl.textContent = commentCount > 0 ? `View ${commentCount} comment${commentCount > 1 ? 's' : ''}` : '';
+  viewCmtEl.dataset.postId = post.id;
+  viewCmtEl.addEventListener('click', () => openComments(post.id));
+
+  const tsEl = el('div', 'post-timestamp');
+  tsEl.textContent = timeAgo(post.timestamp);
+
+  info.append(likeCountEl, capEl, viewCmtEl, tsEl);
+  card.append(header, mediaWrap, actions, info);
+  return card;
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ---------- LIKE ---------- */
+function toggleLike(postId, likeBtn, card) {
+  const post = postsCache[postId] || MOCK_POSTS.find(p => p.id === postId);
+  if (!post) return;
+  const alreadyLiked = !!(post.likes && post.likes[myUid]);
+  const newLiked = !alreadyLiked;
+
+  // Save previous state for rollback
+  const prevLiked = alreadyLiked;
+  const prevCount = post.likeCount || 0;
+
+  const newCount = Math.max(0, prevCount + (newLiked ? 1 : -1));
+
+  // Update local cache (optimistic)
+  if (!post.likes) post.likes = {};
+  post.likes[myUid] = newLiked;
+  post.likeCount = newCount;
+  if (postsCache[postId]) postsCache[postId] = post;
+
+  // Update UI
+  const svg = likeBtn.querySelector('.heart-icon');
+  if (newLiked) {
+    likeBtn.classList.add('liked');
+    svg.setAttribute('fill', '#FF0000');
+    svg.setAttribute('stroke', '#FF0000');
+    // pop animation
+    svg.style.transform = 'scale(1.4)';
+    setTimeout(() => { svg.style.transform = 'scale(1)'; }, 200);
+  } else {
+    likeBtn.classList.remove('liked');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+  }
+
+  // Update like count display
+  const likeCountEl = card.querySelector('.like-count');
+  if (likeCountEl) likeCountEl.textContent = newCount === 1 ? '1 like' : newCount + ' likes';
+
+  if (!firebaseReady) return;
+  const updates = {};
+  updates[`feed/posts/${postId}/likes/${myUid}`] = newLiked;
+  updates[`feed/posts/${postId}/likeCount`]       = newCount;
+  db.ref().update(updates).catch(e => {
+    // Rollback: restore previous state
+    const p = postsCache[postId];
+    if (p) {
+      p.likes[myUid] = prevLiked;
+      p.likeCount = prevCount;
+    }
+    // Rollback UI
+    if (prevLiked) {
+      likeBtn.classList.add('liked');
+      svg.setAttribute('fill', '#FF0000');
+      svg.setAttribute('stroke', '#FF0000');
+    } else {
+      likeBtn.classList.remove('liked');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+    }
+    if (likeCountEl) likeCountEl.textContent = prevCount === 1 ? '1 like' : prevCount + ' likes';
+    showToast('Like failed — no connection');
+  });
+}
+
+function doubleTapLike(postId, heartBurst, card) {
+  const post = postsCache[postId] || MOCK_POSTS.find(p => p.id === postId);
+  if (!post) return;
+  // show burst
+  heartBurst.classList.remove('pop');
+  void heartBurst.offsetWidth;
+  heartBurst.classList.add('pop');
+  // like if not already
+  const alreadyLiked = !!(post.likes && post.likes[myUid]);
+  if (!alreadyLiked) {
+    const likeBtn = card.querySelector('.action-btn');
+    toggleLike(postId, likeBtn, card);
+  }
+}
+
+/* ---------- VIDEO AUTO-PLAY (REEL) ---------- */
+function setupVideoAutoplay(video) {
+  if (!video) return;
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) { video.play().catch(()=>{}); }
+      else { video.pause(); }
+    });
+  }, { threshold: 0.6 });
+  obs.observe(video);
+}
+
+/* ---------- COMMENTS ---------- */
+function openComments(postId) {
+  currentCommentPostId = postId;
+  const modal = $('comments-modal');
+  modal.classList.add('open');
+  $('comment-input').value = '';
+  loadComments(postId);
+}
+
+$('close-comments-btn').addEventListener('click', () => {
+  $('comments-modal').classList.remove('open');
+  currentCommentPostId = null;
+});
+
+function loadComments(postId) {
+  const list = $('comments-list');
+  list.innerHTML = '<div class="comment-empty">Loading...</div>';
+
+  if (IS_FILE_MODE || !firebaseReady) {
+    if (postId === 'p2') {
+      list.innerHTML = '';
+      const item = buildCommentItem({ author: 'owner', authorName: 'SHADOW_01', text: 'Creepy 😈', timestamp: Date.now() - 3000000 });
+      list.appendChild(item);
+    } else {
+      list.innerHTML = '<div class="comment-empty">No comments yet.</div>';
+    }
+    return;
+  }
+
+  db.ref(`feed/posts/${postId}/comments`).orderByChild('timestamp').once('value', snap => {
+    list.innerHTML = '';
+    let count = 0;
+    snap.forEach(child => {
+      const c = child.val();
+      if (c) { list.appendChild(buildCommentItem(c)); count++; }
+    });
+    if (!count) list.innerHTML = '<div class="comment-empty">No comments yet.</div>';
+    list.scrollTop = list.scrollHeight;
+  });
+}
+
+function buildCommentItem(c) {
+  const wrap = el('div', 'comment-item');
+  const av   = el('div', 'comment-avatar');
+  av.innerHTML = skullSVG(18);
+  const body = el('div', 'comment-body');
+  body.innerHTML = `<div class="comment-author">${escHtml(c.authorName || c.author)}</div><div class="comment-text">${escHtml(c.text)}</div><div class="comment-time">${timeAgo(c.timestamp)}</div>`;
+  wrap.append(av, body);
+  return wrap;
+}
+
+$('comment-send-btn').addEventListener('click', sendComment);
+$('comment-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendComment(); });
+
+function sendComment() {
+  const input = $('comment-input');
+  const text = input.value.trim();
+  if (!text || !currentCommentPostId) return;
+  input.value = '';
+
+  const comment = {
+    author: myUid,
+    authorName: myName,
+    text,
+    timestamp: Date.now()
+  };
+
+  // Optimistic UI
+  const list = $('comments-list');
+  const empty = list.querySelector('.comment-empty');
+  if (empty) empty.remove();
+  list.appendChild(buildCommentItem(comment));
+  list.scrollTop = list.scrollHeight;
+
+  if (!firebaseReady) { showToast('Comment saved (mock)'); return; }
+
+  const postRef = db.ref(`feed/posts/${currentCommentPostId}`);
+  const commentRef = postRef.child('comments').push();
+  commentRef.set(comment).then(() => {
+    postRef.child('commentsCount').transaction(n => (n || 0) + 1);
+  }).catch(e => showToast('Failed: ' + e.message));
+}
+
+/* ---------- OPTIONS MENU ---------- */
+let optionsPostId = null;
+
+function openOptionsMenu(e, postId) {
+  e.stopPropagation();
+  optionsPostId = postId;
+  const menu = $('options-menu');
+  menu.style.display = 'block';
+  const rect = e.currentTarget.getBoundingClientRect();
+  menu.style.top  = (rect.bottom + 4) + 'px';
+  menu.style.right = (window.innerWidth - rect.right) + 'px';
+  menu.style.left = 'auto';
+}
+
+document.addEventListener('click', () => { $('options-menu').style.display = 'none'; });
+$('options-menu').addEventListener('click', e => e.stopPropagation());
+
+$('opt-edit').addEventListener('click', () => {
+  $('options-menu').style.display = 'none';
+  if (!optionsPostId) return;
+  const post = postsCache[optionsPostId] || MOCK_POSTS.find(p => p.id === optionsPostId);
+  if (!post) return;
+  currentEditPostId = optionsPostId;
+  $('edit-caption-input').value = post.caption || '';
+  $('edit-modal').classList.add('open');
+});
+
+$('opt-delete').addEventListener('click', () => {
+  $('options-menu').style.display = 'none';
+  if (!optionsPostId) return;
+  if (!confirm('Delete this post?')) return;
+  deletePost(optionsPostId);
+});
+
+$('close-edit-btn').addEventListener('click', () => {
+  $('edit-modal').classList.remove('open');
+  currentEditPostId = null;
+});
+
+$('save-edit-btn').addEventListener('click', () => {
+  const caption = $('edit-caption-input').value.trim();
+  if (!currentEditPostId) return;
+  $('edit-modal').classList.remove('open');
+  if (IS_FILE_MODE || !firebaseReady) {
+    const post = MOCK_POSTS.find(p => p.id === currentEditPostId);
+    if (post) { post.caption = caption; renderPosts(MOCK_POSTS); }
+    showToast('Caption updated (mock)');
+    return;
+  }
+  db.ref(`feed/posts/${currentEditPostId}/caption`).set(caption)
+    .then(() => showToast('Caption updated'))
+    .catch(e => showToast('Failed: ' + e.message));
+  currentEditPostId = null;
+});
+
+function deletePost(postId) {
+  if (IS_FILE_MODE || !firebaseReady) {
+    const idx = MOCK_POSTS.findIndex(p => p.id === postId);
+    if (idx > -1) MOCK_POSTS.splice(idx, 1);
+    renderPosts(MOCK_POSTS);
+    showToast('Post deleted (mock)');
+    return;
+  }
+  const post = postsCache[postId];
+  // Delete from DB
+  db.ref(`feed/posts/${postId}`).remove().then(() => {
+    showToast('Post deleted');
+    // Try delete from Storage
+    if (post && post.mediaUrl && post.mediaUrl.startsWith('https://firebasestorage')) {
+      storage.refFromURL(post.mediaUrl).delete().catch(() => {});
+    }
+  }).catch(e => showToast('Delete failed: ' + e.message));
+}
+
+/* ---------- SHARE TO CHAT ---------- */
+function shareToChat(post) {
+  if (IS_FILE_MODE || !firebaseReady) { showToast('Shared to chat (mock)'); return; }
+  const msgRef = db.ref('chats/owner_girlfriend/messages').push();
+  msgRef.set({
+    type: 'post_share',
+    sender: myUid,
+    mediaUrl: post.mediaUrl,
+    caption: post.caption || '',
+    postId: post.id,
+    timestamp: firebase.database.ServerValue.TIMESTAMP
+  }).then(() => showToast('Shared to chat'))
+    .catch(() => showToast('Share failed'));
+}
+
+/* ========================================
+   CREATE POST MODAL
+   ======================================== */
+let selectedFile = null;
+let currentTab   = 'photo';
+let previewEl    = null;
+
+const tabBtns    = document.querySelectorAll('.tab-btn');
+const fileInput  = $('file-input');
+const uploadZone = $('upload-zone');
+const submitBtn  = $('submit-post-btn');
+
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    tabBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    // update file input accept
+    fileInput.accept = currentTab === 'photo' ? 'image/*' : 'video/*';
+    resetUploadZone();
+  });
+});
+
+uploadZone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', async function() {
+  const file = this.files[0];
+  if (!file) return;
+  selectedFile = file;
+  submitBtn.disabled = false;
+
+  // preview
+  uploadZone.innerHTML = '';
+  const isVideo = file.type.startsWith('video/');
+  if (isVideo) {
+    const v = el('video');
+    v.src = URL.createObjectURL(file);
+    v.controls = true;
+    v.muted = true;
+    v.playsInline = true;
+    uploadZone.appendChild(v);
+  } else {
+    const img = el('img');
+    img.src = URL.createObjectURL(file);
+    uploadZone.appendChild(img);
+  }
+  previewEl = uploadZone.firstElementChild;
+});
+
+function resetUploadZone() {
+  selectedFile = null;
+  previewEl = null;
+  submitBtn.disabled = true;
+  fileInput.value = '';
+  uploadZone.innerHTML = '<span class="uz-icon">🖼</span><span class="uz-text">Tap to choose media</span>';
+}
+
+$('open-create-btn').addEventListener('click', () => {
+  $('create-modal').classList.add('open');
+  resetUploadZone();
+  $('caption-input').value = '';
+});
+
+$('close-create-btn').addEventListener('click', () => {
+  $('create-modal').classList.remove('open');
+  resetUploadZone();
+});
+
+$('create-modal').addEventListener('click', e => {
+  if (e.target === $('create-modal')) {
+    $('create-modal').classList.remove('open');
+    resetUploadZone();
+  }
+});
+
+submitBtn.addEventListener('click', submitPost);
+
+async function submitPost() {
+  if (!selectedFile) return;
+  submitBtn.disabled = true;
+  const caption = $('caption-input').value.trim();
+  const type    = currentTab; // photo | video | reel
+  const isImage = !selectedFile.type.startsWith('video/');
+
+  if (IS_FILE_MODE || !firebaseReady) {
+    const mockUrl = isImage ? MOCK_SVG_1 : '';
+    const post = {
+      id: genId(),
+      author: myUid,
+      authorName: myName,
+      authorAvatar: '',
+      type,
+      mediaUrl: mockUrl,
+      caption,
+      timestamp: Date.now(),
+      likeCount: 0,
+      commentsCount: 0,
+      likes: {}
+    };
+    MOCK_POSTS.unshift(post);
+    $('create-modal').classList.remove('open');
+    resetUploadZone();
+    renderPosts(MOCK_POSTS);
+    showToast('Post created (mock)');
+    return;
+  }
+
+  showUploadProgress('Uploading media...');
+  try {
+    let blob = selectedFile;
+    if (isImage) { blob = await compressImage(selectedFile, 1080); }
+
+    const ext   = isImage ? 'jpg' : 'mp4';
+    const ts    = Date.now();
+    const path  = `feed/posts/${myUid}/${ts}.${ext}`;
+    const ref   = storage.ref(path);
+    const task  = ref.put(blob);
+    task.on('state_changed', snap => setUploadProgress(snap.bytesTransferred / snap.totalBytes * 100));
+    await task;
+    const url = await ref.getDownloadURL();
+
+    const postId  = genId();
+    const postData = {
+      id: postId,
+      author: myUid,
+      authorName: myName,
+      authorAvatar: '',
+      type,
+      mediaUrl: url,
+      caption,
+      timestamp: ts,
+      likeCount: 0,
+      commentsCount: 0,
+      likes: {}
+    };
+
+    await db.ref(`feed/posts/${postId}`).set(postData);
+    hideUploadProgress();
+    $('create-modal').classList.remove('open');
+    resetUploadZone();
+    $('caption-input').value = '';
+    showToast('Post published!');
+  } catch(e) {
+    hideUploadProgress();
+    submitBtn.disabled = false;
+    showToast('Upload failed: ' + e.message);
+  }
+}
+
+/* ---------- MODAL BACKDROP CLOSE ---------- */
+['comments-modal', 'edit-modal'].forEach(id => {
+  $(id).addEventListener('click', e => {
+    if (e.target === $(id)) $(id).classList.remove('open');
+  });
+});
+
+/* ---------- SEARCH (placeholder) ---------- */
+$('search-btn').addEventListener('click', () => showToast('Search coming soon'));
+
+/* ========================================
+   INIT
+   ======================================== */
+function init() {
+  loadStories();
+  loadPosts();
+  // Scroll shadow for top bar
+  $('main-scroll').addEventListener('scroll', function() {
+    $('top-bar').style.boxShadow = this.scrollTop > 4 ? '0 2px 12px rgba(0,0,0,0.5)' : 'none';
+  });
+}
+
+init();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg) {
+        reg.addEventListener('updatefound', function() {
+          var newWorker = reg.installing;
+          newWorker.addEventListener('statechange', function() {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              var banner = document.createElement('div');
+              banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;letter-spacing:2px;';
+              banner.textContent = '> NEW VERSION AVAILABLE — TAP TO UPDATE';
+              banner.onclick = function() { window.location.reload(); };
+              document.body.prepend(banner);
+            }
+          });
+        });
+      })
+      .catch(function(err) {});
+    navigator.serviceWorker.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'UPDATE_AVAILABLE') {
+        var banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;letter-spacing:2px;';
+        banner.textContent = '> NEW VERSION AVAILABLE — TAP TO UPDATE';
+        banner.onclick = function() { window.location.reload(); };
+        document.body.prepend(banner);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

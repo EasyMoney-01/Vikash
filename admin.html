@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow, noarchive, nositelinkssearchbox">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARK SHADOW — ADMIN PANEL</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#000;--red:#FF0000;--red2:#CC0000;--red3:#880000;
+  --dim:#0a0a0a;--border:#330000;--text:#ff4444;--textdim:#882222;
+  --card:#0d0000;--font:'Courier New',Courier,monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden;min-height:100vh;}
+canvas#matrix{position:fixed;top:0;left:0;z-index:0;opacity:0.13;pointer-events:none;}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:#000;}
+::-webkit-scrollbar-thumb{background:#440000;border-radius:2px;}
+
+/* ===== LOGIN SCREEN ===== */
+#loginScreen{
+  position:fixed;inset:0;z-index:9999;background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+#loginScreen canvas{position:absolute;inset:0;opacity:0.15;pointer-events:none;}
+.login-box{
+  position:relative;z-index:2;
+  background:rgba(10,0,0,0.97);
+  border:2px solid var(--red2);
+  padding:36px 32px 28px;
+  width:min(420px,95vw);
+  box-shadow:0 0 60px #ff000044,0 0 120px #ff000011;
+  text-align:center;
+}
+.skull-svg{width:80px;height:80px;margin:0 auto 14px;display:block;filter:drop-shadow(0 0 10px #ff0000);}
+.login-title{
+  font-size:1.45rem;font-weight:bold;letter-spacing:3px;
+  color:var(--red);text-shadow:0 0 10px #ff0000,0 0 20px #ff000088;
+  animation:glitch 3s infinite;
+}
+@keyframes glitch{
+  0%,90%,100%{text-shadow:0 0 10px #ff0000,0 0 20px #ff000088;}
+  92%{text-shadow:-2px 0 #00ffff,2px 0 #ff0000,0 0 20px #ff0000;}
+  94%{text-shadow:2px 0 #ff00ff,-2px 0 #ff0000,0 0 20px #ff0000;}
+  96%{text-shadow:-2px 0 #00ffff,2px 0 #ff0000,0 0 20px #ff0000;}
+}
+.login-sub{font-size:.65rem;letter-spacing:6px;color:#cc0000;margin:5px 0 18px;}
+.role-btns{display:flex;gap:8px;margin-bottom:14px;}
+.role-btn{
+  flex:1;padding:8px;background:#000;border:1px solid #440000;
+  color:#882222;font-family:var(--font);font-size:.7rem;letter-spacing:2px;
+  cursor:pointer;transition:.2s;
+}
+.role-btn.active{background:#1a0000;border-color:var(--red);color:var(--red);box-shadow:0 0 8px #ff000044;}
+.pwd-display{
+  background:#000;border:1px solid #330000;padding:10px 14px;
+  font-size:1.5rem;letter-spacing:6px;color:var(--red);
+  margin-bottom:12px;min-height:48px;text-align:left;
+  word-break:break-all;
+}
+.kpad-tabs{display:flex;gap:4px;margin-bottom:6px;}
+.kpad-tab{
+  flex:1;padding:5px;background:#000;border:1px solid #330000;
+  color:#882222;font-family:var(--font);font-size:.6rem;cursor:pointer;
+}
+.kpad-tab.active{border-color:var(--red);color:var(--red);}
+.keypad{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-bottom:10px;}
+.kkey{
+  padding:7px 2px;background:#0a0000;border:1px solid #220000;
+  color:#cc0000;font-family:var(--font);font-size:.65rem;
+  cursor:pointer;text-align:center;transition:.15s;user-select:none;
+}
+.kkey:hover{background:#1a0000;border-color:#660000;color:var(--red);}
+.kkey:active{background:#330000;}
+.kpad-actions{display:flex;gap:6px;margin-bottom:12px;}
+.kpad-act{
+  flex:1;padding:8px;background:#000;border:1px solid #330000;
+  color:#cc0000;font-family:var(--font);font-size:.65rem;cursor:pointer;
+}
+.kpad-act:hover{background:#1a0000;border-color:#660000;color:var(--red);}
+.login-btn{
+  width:100%;padding:11px;background:#1a0000;border:1px solid var(--red);
+  color:var(--red);font-family:var(--font);font-size:.85rem;letter-spacing:3px;
+  cursor:pointer;font-weight:bold;
+  box-shadow:0 0 10px #ff000033;transition:.2s;
+}
+.login-btn:hover{background:#330000;box-shadow:0 0 20px #ff000066;}
+.login-msg{margin-top:10px;font-size:.7rem;letter-spacing:2px;min-height:18px;}
+.login-msg.err{color:var(--red);animation:shake .4s;}
+.login-msg.ok{color:#00ff44;}
+.lockout-msg{color:#ff6600;font-size:.7rem;margin-top:8px;}
+@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-8px);}40%,80%{transform:translateX(8px);}}}
+
+/* ===== ADMIN APP ===== */
+#adminApp{display:none;min-height:100vh;flex-direction:column;}
+#adminApp.visible{display:flex;}
+
+/* TOP BAR */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  height:52px;background:rgba(5,0,0,0.98);
+  border-bottom:1px solid #330000;
+  display:flex;align-items:center;padding:0 16px;gap:12px;
+  box-shadow:0 2px 20px #ff000022;
+}
+.hamburger{background:none;border:none;cursor:pointer;padding:6px;color:var(--red);}
+.hamburger span{display:block;width:22px;height:2px;background:var(--red);margin:4px 0;transition:.2s;}
+.topbar-title{font-size:.9rem;letter-spacing:3px;color:var(--red);font-weight:bold;flex:1;}
+.admin-badge{
+  padding:3px 10px;border:1px solid var(--red);
+  color:var(--red);font-size:.6rem;letter-spacing:2px;
+  background:#1a0000;
+}
+#topTime{font-size:.7rem;color:#882222;letter-spacing:1px;}
+.logout-btn{
+  padding:5px 12px;background:#1a0000;border:1px solid var(--red2);
+  color:var(--red);font-family:var(--font);font-size:.65rem;cursor:pointer;
+  letter-spacing:1px;
+}
+.logout-btn:hover{background:#330000;}
+
+/* SIDEBAR */
+.sidebar{
+  position:fixed;left:0;top:52px;bottom:0;z-index:100;
+  width:200px;background:rgba(5,0,0,0.98);
+  border-right:1px solid #220000;
+  transition:transform .25s;overflow-y:auto;
+  padding:8px 0;
+}
+.sidebar.collapsed{transform:translateX(-200px);}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;cursor:pointer;
+  color:#882222;font-size:.72rem;letter-spacing:1px;
+  border-left:3px solid transparent;
+  transition:.15s;white-space:nowrap;
+}
+.nav-item:hover{color:#cc0000;background:#0d0000;}
+.nav-item.active{color:var(--red);background:#0d0000;border-left-color:var(--red);}
+.nav-icon{font-size:1rem;}
+
+/* MAIN CONTENT */
+.main-content{
+  margin-top:52px;margin-left:200px;
+  transition:margin-left .25s;min-height:calc(100vh - 52px);
+  padding:20px;
+}
+.main-content.expanded{margin-left:0;}
+
+/* SECTIONS */
+.section{display:none;}
+.section.active{display:block;}
+.section-title{
+  font-size:1rem;letter-spacing:3px;color:var(--red);
+  border-bottom:1px solid #330000;padding-bottom:10px;margin-bottom:18px;
+  text-shadow:0 0 8px #ff000066;
+}
+
+/* CARDS */
+.stats-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+.stat-card{
+  flex:1;min-width:160px;background:var(--card);
+  border:1px solid #330000;padding:16px;
+  box-shadow:0 0 10px #ff000011;
+}
+.stat-label{font-size:.6rem;letter-spacing:2px;color:#882222;margin-bottom:8px;}
+.stat-val{font-size:1.6rem;color:var(--red);font-weight:bold;text-shadow:0 0 8px #ff000088;}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;font-size:.72rem;}
+th{
+  background:#0d0000;color:#cc0000;letter-spacing:2px;
+  padding:8px 10px;border:1px solid #220000;text-align:left;white-space:nowrap;
+}
+td{
+  padding:7px 10px;border:1px solid #160000;color:#882222;
+  vertical-align:middle;
+}
+tr:hover td{background:#0d0000;color:#cc0000;}
+
+/* BUTTONS */
+.btn{
+  padding:5px 10px;font-family:var(--font);font-size:.62rem;
+  cursor:pointer;border:1px solid;letter-spacing:1px;transition:.15s;
+}
+.btn-red{background:#1a0000;border-color:#cc0000;color:#cc0000;}
+.btn-red:hover{background:#330000;color:var(--red);}
+.btn-green{background:#001a00;border-color:#00cc00;color:#00cc00;}
+.btn-green:hover{background:#003300;}
+.btn-yellow{background:#1a1000;border-color:#cc8800;color:#cc8800;}
+.btn-yellow:hover{background:#2a1800;}
+.btn-orange{background:#1a0800;border-color:#cc4400;color:#cc4400;}
+.btn-orange:hover{background:#2a1000;}
+.btn-gray{background:#0a0a0a;border-color:#444;color:#888;}
+.btn-big{padding:10px 20px;font-size:.8rem;letter-spacing:2px;}
+.btn-danger{background:#2a0000;border-color:var(--red);color:var(--red);font-weight:bold;}
+.btn-danger:hover{background:#440000;box-shadow:0 0 15px #ff000055;}
+
+/* INPUT */
+input[type=text],input[type=number],input[type=datetime-local],
+textarea,select{
+  background:#000;border:1px solid #330000;color:var(--text);
+  font-family:var(--font);font-size:.72rem;padding:7px 10px;width:100%;
+}
+input[type=text]:focus,textarea:focus,select:focus{
+  outline:none;border-color:#660000;box-shadow:0 0 6px #ff000033;
+}
+select option{background:#0d0000;color:#cc0000;}
+label{font-size:.68rem;color:#882222;letter-spacing:1px;display:block;margin-bottom:4px;}
+.form-group{margin-bottom:12px;}
+
+/* MODAL */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,0.88);align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal-box{
+  background:#0a0000;border:1px solid var(--red2);
+  padding:24px;width:min(500px,94vw);max-height:85vh;overflow-y:auto;
+  position:relative;box-shadow:0 0 40px #ff000044;
+}
+.modal-title{font-size:.85rem;letter-spacing:2px;color:var(--red);margin-bottom:14px;border-bottom:1px solid #330000;padding-bottom:8px;}
+.modal-close{
+  position:absolute;top:10px;right:12px;background:none;border:none;
+  color:#cc0000;cursor:pointer;font-size:1.1rem;font-family:var(--font);
+}
+
+/* TOAST */
+#toastContainer{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:#0d0000;border:1px solid var(--red2);color:var(--red);
+  padding:10px 16px;font-size:.7rem;letter-spacing:1px;
+  animation:fadeIn .3s;min-width:240px;max-width:320px;
+}
+.toast.green{border-color:#00cc00;color:#00cc00;}
+.toast.yellow{border-color:#cc8800;color:#cc8800;}
+@keyframes fadeIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* CANVAS */
+.chart-wrap{background:var(--card);border:1px solid #220000;padding:12px;margin-bottom:16px;position:relative;}
+.chart-title{font-size:.65rem;letter-spacing:2px;color:#882222;margin-bottom:8px;}
+
+/* HEATMAP */
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px;}
+.hm-cell{
+  aspect-ratio:1;background:#1a0000;border:1px solid #110000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:.45rem;color:#882222;cursor:default;
+  transition:.2s;
+}
+.hm-cell:hover{border-color:#cc0000;}
+.hm-day-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:4px;}
+.hm-day-label{font-size:.5rem;color:#440000;text-align:center;}
+
+/* PROGRESS BAR */
+.progress-bar{background:#0d0000;border:1px solid #220000;height:10px;border-radius:1px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--red);transition:width .5s;}
+
+/* CHECKBOX */
+input[type=checkbox]{accent-color:var(--red);width:14px;height:14px;}
+.check-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#882222;font-size:.72rem;}
+
+/* TOGGLE */
+.toggle-wrap{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.toggle{position:relative;width:44px;height:22px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{
+  position:absolute;inset:0;background:#1a0000;border:1px solid #440000;
+  cursor:pointer;transition:.3s;
+}
+.toggle-slider:before{
+  content:'';position:absolute;width:16px;height:16px;background:#440000;
+  top:2px;left:2px;transition:.3s;
+}
+.toggle input:checked + .toggle-slider{background:#330000;border-color:var(--red);}
+.toggle input:checked + .toggle-slider:before{background:var(--red);transform:translateX(22px);}
+.toggle-label{font-size:.72rem;color:#882222;letter-spacing:1px;}
+
+/* IP CHIP */
+.ip-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#0d0000;border:1px solid #330000;
+  padding:3px 8px;margin:3px;font-size:.65rem;color:#882222;
+}
+.ip-chip button{background:none;border:none;color:#cc0000;cursor:pointer;font-size:.8rem;}
+
+/* TRUST BAR */
+.trust-bar-wrap{display:flex;align-items:center;gap:8px;}
+.trust-bar{flex:1;background:#0d0000;border:1px solid #220000;height:8px;}
+.trust-fill{height:100%;}
+.trust-text{font-size:.65rem;min-width:28px;}
+
+/* PAGINATION */
+.pagination{display:flex;gap:6px;margin-top:10px;align-items:center;}
+.page-btn{padding:4px 10px;background:#0d0000;border:1px solid #330000;color:#882222;font-family:var(--font);font-size:.65rem;cursor:pointer;}
+.page-btn.active{border-color:var(--red);color:var(--red);}
+.page-info{font-size:.65rem;color:#555;}
+
+/* MEDIA GRID */
+.media-type-cards{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+.media-type-card{
+  flex:1;min-width:110px;background:var(--card);border:1px solid #220000;
+  padding:12px;text-align:center;
+}
+.media-type-icon{font-size:1.5rem;margin-bottom:4px;}
+.media-type-label{font-size:.58rem;color:#882222;letter-spacing:1px;}
+.media-type-count{font-size:1.1rem;color:var(--red);}
+
+/* SECTION: emergency */
+.wipe-zone{
+  border:2px solid var(--red);background:#0d0000;padding:20px;text-align:center;margin-top:16px;
+}
+.wipe-warning{color:#ff6600;font-size:.72rem;margin-bottom:14px;line-height:1.6;}
+
+/* BACKUP */
+.backup-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;}
+
+/* MISC */
+.pill{display:inline-block;padding:2px 8px;border-radius:1px;font-size:.58rem;letter-spacing:1px;}
+.pill-online{background:#002200;border:1px solid #00aa00;color:#00aa00;}
+.pill-offline{background:#1a0000;border:1px solid #440000;color:#440000;}
+.pill-banned{background:#1a0000;border:1px solid #ff0000;color:#ff0000;}
+.pill-warn{background:#1a1000;border:1px solid #cc8800;color:#cc8800;}
+.section-divider{border:none;border-top:1px solid #1a0000;margin:16px 0;}
+.sub-title{font-size:.75rem;letter-spacing:2px;color:#882222;margin:14px 0 10px;}
+.broadcast-preview{background:#0d0000;border:1px solid #330000;padding:10px;margin-top:8px;font-size:.72rem;color:#cc4444;}
+.no-data{color:#440000;font-size:.72rem;text-align:center;padding:20px;letter-spacing:2px;}
+.info-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.info-kv{background:var(--card);border:1px solid #220000;padding:8px 12px;font-size:.65rem;}
+.info-k{color:#882222;margin-bottom:2px;letter-spacing:1px;}
+.info-v{color:var(--text);}
+@media(max-width:700px){
+  .sidebar{width:180px;}
+  .main-content{padding:12px;}
+  .stats-row .stat-card{min-width:130px;}
+  table{font-size:.62rem;}
+  th,td{padding:5px 6px;}
+}
+</style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#FF0000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="DARK SHADOW ADMIN">
+</head>
+<body>
+<canvas id="matrix"></canvas>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen">
+<canvas id="loginMatrix"></canvas>
+<div class="login-box">
+
+  <!-- Skull SVG -->
+  <svg class="skull-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="42" rx="32" ry="30" fill="#1a0000" stroke="#cc0000" stroke-width="2"/>
+    <circle cx="37" cy="42" r="9" fill="#000" stroke="#ff0000" stroke-width="1.5"/>
+    <circle cx="63" cy="42" r="9" fill="#000" stroke="#ff0000" stroke-width="1.5"/>
+    <ellipse cx="50" cy="70" rx="16" ry="10" fill="#1a0000" stroke="#cc0000" stroke-width="1.5"/>
+    <line x1="34" y1="68" x2="34" y2="80" stroke="#cc0000" stroke-width="1.5"/>
+    <line x1="42" y1="66" x2="42" y2="80" stroke="#cc0000" stroke-width="1.5"/>
+    <line x1="50" y1="66" x2="50" y2="80" stroke="#cc0000" stroke-width="1.5"/>
+    <line x1="58" y1="66" x2="58" y2="80" stroke="#cc0000" stroke-width="1.5"/>
+    <line x1="66" y1="68" x2="66" y2="80" stroke="#cc0000" stroke-width="1.5"/>
+    <path d="M34,55 Q37,60 40,55" fill="none" stroke="#880000" stroke-width="1"/>
+    <path d="M60,55 Q63,60 66,55" fill="none" stroke="#880000" stroke-width="1"/>
+    <rect x="20" y="18" width="4" height="14" rx="2" fill="#cc0000"/>
+    <rect x="76" y="18" width="4" height="14" rx="2" fill="#cc0000"/>
+  </svg>
+
+  <div class="login-title">DARK SHADOW — ADMIN PANEL</div>
+  <div class="login-sub">RESTRICTED ACCESS</div>
+
+  <!-- Role selector -->
+  <div class="role-btns">
+    <button class="role-btn active" id="roleSuper" onclick="selectRole('super')">SUPER ADMIN</button>
+    <button class="role-btn" id="roleSub" onclick="selectRole('sub')">SUB ADMIN</button>
+  </div>
+
+  <!-- Password display -->
+  <div class="pwd-display" id="pwdDisplay">&nbsp;</div>
+
+  <!-- Keypad tabs -->
+  <div class="kpad-tabs">
+    <button class="kpad-tab active" onclick="switchTab('nums')">0-9</button>
+    <button class="kpad-tab" onclick="switchTab('alpha')">A-Z</button>
+    <button class="kpad-tab" onclick="switchTab('syms')">@#!</button>
+  </div>
+
+  <!-- Keypad -->
+  <div class="keypad" id="keypadGrid"></div>
+
+  <!-- Keypad actions -->
+  <div class="kpad-actions">
+    <button class="kpad-act" onclick="kpadAction('clear')">CLR</button>
+    <button class="kpad-act" onclick="kpadAction('back')">&#9003;</button>
+    <button class="kpad-act" onclick="kpadAction('space')">SPC</button>
+  </div>
+
+  <!-- Enter -->
+  <button class="login-btn" onclick="attemptLogin()">[ ENTER ]</button>
+  <div class="login-msg" id="loginMsg"></div>
+  <div class="lockout-msg" id="lockoutMsg"></div>
+</div>
+</div>
+
+<!-- ==================== ADMIN APP ==================== -->
+<div id="adminApp">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="topbar-title">ADMIN PANEL</div>
+    <div class="admin-badge" id="adminBadge">SUPER ADMIN</div>
+    <div id="topTime"></div>
+    <button class="logout-btn" onclick="doLogout()">[ LOGOUT ]</button>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="nav-item active" onclick="showSection('dashboard')" data-section="dashboard"><span class="nav-icon">&#128202;</span>Dashboard</div>
+    <div class="nav-item" onclick="showSection('users')" data-section="users"><span class="nav-icon">&#128101;</span>Users</div>
+    <div class="nav-item" onclick="showSection('chat')" data-section="chat"><span class="nav-icon">&#128172;</span>Chat Monitor</div>
+    <div class="nav-item" onclick="showSection('security')" data-section="security"><span class="nav-icon">&#128274;</span>Security</div>
+    <div class="nav-item" onclick="showSection('backup')" data-section="backup"><span class="nav-icon">&#128190;</span>Backup</div>
+    <div class="nav-item" onclick="showSection('media')" data-section="media"><span class="nav-icon">&#128193;</span>Media</div>
+    <div class="nav-item" onclick="showSection('settings')" data-section="settings"><span class="nav-icon">&#9881;</span>Settings</div>
+    <div class="nav-item" onclick="showSection('emergency')" data-section="emergency"><span class="nav-icon">&#128680;</span>Emergency</div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content" id="mainContent">
+
+    <!-- SECTION: DASHBOARD -->
+    <div class="section active" id="sec-dashboard">
+      <div class="section-title">&#128202; DASHBOARD OVERVIEW</div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">ONLINE USERS</div><div class="stat-val" id="statOnline">—</div></div>
+        <div class="stat-card"><div class="stat-label">TOTAL MESSAGES</div><div class="stat-val" id="statMsgs">—</div></div>
+        <div class="stat-card"><div class="stat-label">STORAGE USED</div><div class="stat-val" id="statStorage">Calc...</div></div>
+        <div class="stat-card"><div class="stat-label">FAILED LOGINS TODAY</div><div class="stat-val" id="statFailed">—</div></div>
+      </div>
+
+      <!-- Bar chart: messages per day -->
+      <div class="chart-wrap">
+        <div class="chart-title">MESSAGES PER DAY — LAST 7 DAYS</div>
+        <canvas id="msgBarChart" height="160"></canvas>
+      </div>
+
+      <!-- Peak usage time -->
+      <div class="chart-wrap">
+        <div class="chart-title">PEAK ACTIVITY HOURS</div>
+        <canvas id="peakChart" height="200"></canvas>
+      </div>
+
+      <!-- User retention -->
+      <div class="stats-row" style="margin-bottom:0">
+        <div class="stat-card"><div class="stat-label">DAILY ACTIVE</div><div class="stat-val" id="statDAU">—</div></div>
+        <div class="stat-card"><div class="stat-label">WEEKLY ACTIVE</div><div class="stat-val" id="statWAU">—</div></div>
+        <div class="stat-card"><div class="stat-label">TOTAL USERS</div><div class="stat-val" id="statTotalUsers">—</div></div>
+        <div class="stat-card"><div class="stat-label">TOTAL MEDIA</div><div class="stat-val" id="statTotalMedia">—</div></div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Heat map -->
+      <div class="chart-wrap">
+        <div class="chart-title">MESSAGE HEAT MAP — CURRENT MONTH</div>
+        <div class="hm-day-labels">
+          <div class="hm-day-label">Su</div><div class="hm-day-label">Mo</div>
+          <div class="hm-day-label">Tu</div><div class="hm-day-label">We</div>
+          <div class="hm-day-label">Th</div><div class="hm-day-label">Fr</div>
+          <div class="hm-day-label">Sa</div>
+        </div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+      </div>
+    </div>
+
+    <!-- SECTION: USERS -->
+    <div class="section" id="sec-users">
+      <div class="section-title">&#128101; USER MANAGEMENT</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="btn btn-red" onclick="loadUsers()">REFRESH</button>
+        <button class="btn btn-yellow" onclick="exportUsersCSV()">EXPORT CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table id="usersTable">
+          <thead><tr><th>USERNAME</th><th>STATUS</th><th>MSGS SENT</th><th>TRUST SCORE</th><th>ACTIONS</th></tr></thead>
+          <tbody id="usersBody"><tr><td colspan="5" class="no-data">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">APPEAL MANAGEMENT</div>
+      <div class="tbl-wrap">
+        <table id="appealsTable">
+          <thead><tr><th>USER</th><th>REASON</th><th>DATE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody id="appealsBody"><tr><td colspan="5" class="no-data">No appeals.</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">NEW REGISTRATION ALERTS</div>
+      <div id="newUserAlerts" style="font-size:.7rem;color:#882222;">Listening for new registrations...</div>
+    </div>
+
+    <!-- SECTION: CHAT MONITOR -->
+    <div class="section" id="sec-chat">
+      <div class="section-title">&#128172; CHAT MONITORING</div>
+
+      <div class="sub-title">CONVERSATION: owner_girlfriend</div>
+      <button class="btn btn-red" style="margin-bottom:10px" onclick="loadMessages()">LOAD MESSAGES</button>
+      <div style="max-height:320px;overflow-y:auto;background:var(--card);border:1px solid #220000;padding:10px;margin-bottom:16px;" id="msgList">
+        <div class="no-data">Click LOAD MESSAGES</div>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">BROADCAST MESSAGE</div>
+      <div class="form-group">
+        <label>MESSAGE TEXT</label>
+        <textarea id="broadcastText" rows="3" placeholder="Enter broadcast message..."></textarea>
+      </div>
+      <button class="btn btn-red btn-big" onclick="sendBroadcast()">SEND BROADCAST</button>
+
+      <hr class="section-divider">
+      <div class="sub-title">GLOBAL ANNOUNCEMENT (PINNED)</div>
+      <div class="form-group">
+        <label>ANNOUNCEMENT TEXT</label>
+        <input type="text" id="announcementText" placeholder="Announcement...">
+      </div>
+      <button class="btn btn-orange btn-big" onclick="pinAnnouncement()">PIN ANNOUNCEMENT</button>
+
+      <hr class="section-divider">
+      <div class="sub-title">WORD FILTER</div>
+      <div id="wordFilterList" style="margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <input type="text" id="wordFilterInput" placeholder="New word..." style="flex:1;">
+        <button class="btn btn-red" onclick="addWord()">+ ADD</button>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">REPORT MANAGEMENT</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>REPORTER</th><th>REPORTED</th><th>REASON</th><th>DATE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody id="reportsBody"><tr><td colspan="6" class="no-data">No reports.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION: SECURITY -->
+    <div class="section" id="sec-security">
+      <div class="section-title">&#128274; SECURITY MONITORING</div>
+
+      <div class="sub-title">FULL LOGIN HISTORY</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+        <select id="loginHistoryFilter" style="width:auto;" onchange="filterLoginHistory()">
+          <option value="">All Users</option>
+        </select>
+        <button class="btn btn-red" onclick="loadLoginHistory()">REFRESH</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>USER</th><th>DATE</th><th>TIME</th><th>DEVICE</th><th>IP</th><th>STATUS</th></tr></thead>
+          <tbody id="loginHistBody"><tr><td colspan="6" class="no-data">Loading...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="loginHistPagination"></div>
+
+      <hr class="section-divider">
+      <div class="sub-title">IP WHITELIST</div>
+      <div id="ipWhitelistContainer" style="margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="ipInput" placeholder="192.168.x.x" style="flex:1;">
+        <button class="btn btn-red" onclick="addIP()">ADD IP</button>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">SUSPICIOUS ACTIVITY LOG</div>
+      <button class="btn btn-red" style="margin-bottom:8px" onclick="clearSuspiciousLog()">CLEAR LOG</button>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>USER</th><th>ACTIVITY TYPE</th><th>TIMESTAMP</th><th>DETAILS</th></tr></thead>
+          <tbody id="suspiciousBody"><tr><td colspan="4" class="no-data">No suspicious activity.</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">FAILED LOGIN ATTEMPTS</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>IP</th><th>TIMESTAMP</th><th>ATTEMPTS</th><th>ACTIONS</th></tr></thead>
+          <tbody id="failedLoginsBody"><tr><td colspan="4" class="no-data">No records.</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">VPN DETECTION ALERTS</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>USER</th><th>IP</th><th>TIMESTAMP</th></tr></thead>
+          <tbody id="vpnBody"><tr><td colspan="3" class="no-data">No VPN alerts.</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">SCREENSHOT DETECTION ALERTS</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>USER</th><th>TIMESTAMP</th><th>ACTIONS</th></tr></thead>
+          <tbody id="screenshotBody"><tr><td colspan="3" class="no-data">No alerts.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION: BACKUP -->
+    <div class="section" id="sec-backup">
+      <div class="section-title">&#128190; BACKUP SYSTEM</div>
+
+      <div class="sub-title">ADMIN FULL BACKUP</div>
+      <div class="backup-actions">
+        <button class="btn btn-red btn-big" onclick="fullBackup()">BACKUP FULL DATABASE</button>
+      </div>
+
+      <div class="sub-title">USER BACKUP REQUESTS</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>USER</th><th>REQUESTED AT</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody id="backupRequestsBody"><tr><td colspan="4" class="no-data">No requests.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION: MEDIA -->
+    <div class="section" id="sec-media">
+      <div class="section-title">&#128193; MEDIA MANAGEMENT</div>
+
+      <div class="media-type-cards">
+        <div class="media-type-card"><div class="media-type-icon">&#128247;</div><div class="media-type-label">PHOTOS</div><div class="media-type-count" id="mc-photo">—</div></div>
+        <div class="media-type-card"><div class="media-type-icon">&#127916;</div><div class="media-type-label">VIDEOS</div><div class="media-type-count" id="mc-video">—</div></div>
+        <div class="media-type-card"><div class="media-type-icon">&#127908;</div><div class="media-type-label">VOICE</div><div class="media-type-count" id="mc-audio">—</div></div>
+        <div class="media-type-card"><div class="media-type-icon">&#128196;</div><div class="media-type-label">FILES</div><div class="media-type-count" id="mc-file">—</div></div>
+        <div class="media-type-card"><div class="media-type-icon">&#128190;</div><div class="media-type-label">TOTAL</div><div class="media-type-count" id="mc-total">—</div></div>
+      </div>
+
+      <div class="sub-title">MEDIA LIST</div>
+      <button class="btn btn-red" style="margin-bottom:10px" onclick="loadMedia()">LOAD MEDIA</button>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>TYPE</th><th>SENDER</th><th>DATE</th><th>ACTIONS</th></tr></thead>
+          <tbody id="mediaBody"><tr><td colspan="4" class="no-data">Click LOAD MEDIA</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION: SETTINGS -->
+    <div class="section" id="sec-settings">
+      <div class="section-title">&#9881; ADMIN SETTINGS</div>
+
+      <div class="sub-title" id="subAdminPermTitle">SUB ADMIN PERMISSIONS</div>
+      <div id="subAdminPermSection">
+        <div class="check-row"><input type="checkbox" id="perm-viewUsers"><label for="perm-viewUsers">VIEW USERS</label></div>
+        <div class="check-row"><input type="checkbox" id="perm-banUsers"><label for="perm-banUsers">BAN USERS</label></div>
+        <div class="check-row"><input type="checkbox" id="perm-viewChats"><label for="perm-viewChats">VIEW CHATS</label></div>
+        <div class="check-row"><input type="checkbox" id="perm-deleteMsgs"><label for="perm-deleteMsgs">DELETE MESSAGES</label></div>
+        <div class="check-row"><input type="checkbox" id="perm-wipe"><label for="perm-wipe">EMERGENCY WIPE</label></div>
+        <div class="check-row"><input type="checkbox" id="perm-wordFilter"><label for="perm-wordFilter">MANAGE WORD FILTER</label></div>
+        <button class="btn btn-red" style="margin-top:10px;" onclick="saveSubAdminPerms()">SAVE PERMISSIONS</button>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">ADMIN ACTIVITY LOG</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ADMIN</th><th>ACTION</th><th>TARGET</th><th>TIMESTAMP</th></tr></thead>
+          <tbody id="activityLogBody"><tr><td colspan="4" class="no-data">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">APP UPDATE ALERT</div>
+      <div class="form-group">
+        <label>VERSION NUMBER</label>
+        <input type="text" id="updateVersion" placeholder="1.0.1">
+      </div>
+      <div class="form-group">
+        <label>UPDATE MESSAGE</label>
+        <input type="text" id="updateMessage" placeholder="New features...">
+      </div>
+      <button class="btn btn-red" onclick="sendUpdateAlert()">SEND UPDATE ALERT</button>
+
+      <hr class="section-divider">
+      <div class="sub-title">SYSTEM STATUS</div>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" id="systemOnlineToggle" onchange="setSystemStatus()"><span class="toggle-slider"></span></label>
+        <span class="toggle-label" id="systemStatusLabel">SYSTEM ONLINE</span>
+      </div>
+    </div>
+
+    <!-- SECTION: EMERGENCY -->
+    <div class="section" id="sec-emergency">
+      <div class="section-title">&#128680; EMERGENCY CONTROLS</div>
+
+      <div class="sub-title">MAINTENANCE MODE</div>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" id="maintenanceToggle" onchange="setMaintenance()"><span class="toggle-slider"></span></label>
+        <span class="toggle-label" id="maintenanceLabel">MAINTENANCE OFF</span>
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <label>MAINTENANCE MESSAGE</label>
+        <input type="text" id="maintenanceMsg" placeholder="System under maintenance...">
+      </div>
+
+      <hr class="section-divider">
+      <div class="sub-title">SCHEDULED MAINTENANCE</div>
+      <div class="form-group">
+        <label>DATE &amp; TIME</label>
+        <input type="datetime-local" id="scheduledTime">
+      </div>
+      <div class="form-group">
+        <label>REASON</label>
+        <input type="text" id="scheduledReason" placeholder="Reason...">
+      </div>
+      <button class="btn btn-red" onclick="scheduleMaintenance()">SCHEDULE</button>
+
+      <hr class="section-divider">
+      <div class="wipe-zone">
+        <div class="wipe-warning">
+          &#9888; WARNING: THE FOLLOWING ACTION IS IRREVERSIBLE.<br>
+          ALL USER DATA, MESSAGES, AND SESSIONS WILL BE PERMANENTLY DELETED.<br>
+          THIS CANNOT BE UNDONE.
+        </div>
+        <div id="wipeStep1">
+          <button class="btn btn-danger btn-big" onclick="initiateWipe()">&#9888; EMERGENCY WIPE — DELETE ALL DATA</button>
+        </div>
+        <div id="wipeStep2" style="display:none;">
+          <div style="color:#ff6600;font-size:.72rem;margin-bottom:10px;">TYPE "WIPE" TO CONFIRM DELETION OF ALL DATA:</div>
+          <input type="text" id="wipeConfirmInput" placeholder='Type WIPE...' style="margin-bottom:10px;width:200px;">
+          <br>
+          <button class="btn btn-danger btn-big" onclick="executeWipe()">CONFIRM WIPE — IRREVERSIBLE</button>
+          <button class="btn btn-gray btn-big" style="margin-left:10px;" onclick="cancelWipe()">CANCEL</button>
+        </div>
+        <div id="wipeResult" style="display:none;color:var(--red);font-size:1rem;letter-spacing:3px;margin-top:10px;text-shadow:0 0 10px #ff0000;">DATA WIPED</div>
+      </div>
+    </div>
+
+  </div><!-- end main-content -->
+</div><!-- end adminApp -->
+
+<!-- ==================== MODALS ==================== -->
+<!-- User Detail Modal -->
+<div class="modal-overlay" id="userDetailModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('userDetailModal')">&#10005;</button>
+    <div class="modal-title">USER DETAIL</div>
+    <div id="userDetailContent"></div>
+  </div>
+</div>
+
+<!-- Warn Modal -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('warnModal')">&#10005;</button>
+    <div class="modal-title">ISSUE WARNING</div>
+    <div class="form-group">
+      <label>WARNING MESSAGE</label>
+      <textarea id="warnText" rows="4" placeholder="Reason for warning..."></textarea>
+    </div>
+    <button class="btn btn-yellow btn-big" onclick="submitWarn()">ISSUE WARNING</button>
+  </div>
+</div>
+
+<!-- Ban Modal -->
+<div class="modal-overlay" id="banModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('banModal')">&#10005;</button>
+    <div class="modal-title">BAN USER</div>
+    <div class="form-group">
+      <label>BAN REASON</label>
+      <textarea id="banReason" rows="4" placeholder="Reason for ban..."></textarea>
+    </div>
+    <button class="btn btn-danger btn-big" onclick="submitBan()">CONFIRM BAN</button>
+  </div>
+</div>
+
+<!-- Notes Modal -->
+<div class="modal-overlay" id="notesModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('notesModal')">&#10005;</button>
+    <div class="modal-title">ADMIN NOTES</div>
+    <div class="form-group">
+      <textarea id="notesText" rows="6" placeholder="Enter admin notes..."></textarea>
+    </div>
+    <button class="btn btn-red btn-big" onclick="saveNotes()">SAVE NOTES</button>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script>
+// ===== SECURITY =====
+(function(){
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('keydown',e=>{
+    if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&['I','J','C'].includes(e.key))||(e.ctrlKey&&e.key==='U')){e.preventDefault();return false;}
+  });
+  setInterval(()=>{console.clear();},1000);
+  setInterval(()=>{(function(){debugger;})();},500);
+  if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace(location.href.replace('http:','https:'));}
+})();
+
+// ===== FIREBASE =====
+const firebaseConfig={
+  apiKey:"AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
+  authDomain:"social-media-d6560.firebaseapp.com",
+  databaseURL:"https://social-media-d6560-default-rtdb.firebaseio.com",
+  projectId:"social-media-d6560",
+  storageBucket:"social-media-d6560.firebasestorage.app",
+  messagingSenderId:"1087459690036",
+  appId:"1:1087459690036:web:2619a9f8b48e05d561ec61"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+const storage=firebase.storage();
+
+// ===== SHA-256 =====
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// Stored reference hash (computed on init)
+let ADMIN_HASH='';
+const ADMIN_PASS='Vikash229111198@';
+(async()=>{ADMIN_HASH=await sha256(ADMIN_PASS);})();
+
+// ===== MATRIX RAIN =====
+function startMatrix(canvasId){
+  const c=document.getElementById(canvasId);
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  const cols=Math.floor(window.innerWidth/14);
+  const drops=new Array(cols).fill(1);
+  const chars='01アイウエオカキクケコ';
+  setInterval(()=>{
+    ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='#ff0000';ctx.font='12px Courier New';
+    drops.forEach((y,i)=>{
+      const t=chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(t,i*14,y*14);
+      if(y*14>c.height&&Math.random()>.97)drops[i]=0;
+      drops[i]++;
+    });
+  },50);
+}
+startMatrix('matrix');
+startMatrix('loginMatrix');
+
+// ===== KEYPAD =====
+let currentInput='';
+let selectedRole='super';
+const kpadSets={
+  nums:['0','1','2','3','4','5','6','7','8','9'],
+  alpha:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+  syms:['@','#','!','$','%','&','*','(',')','-','_','+','=','.','/',',',';',':','?','~','`','^','[',']','{','}','|','\\','"',"'"]
+};
+let currentTab='nums';
+
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.kpad-tab').forEach((b,i)=>{b.classList.toggle('active',['nums','alpha','syms'][i]===tab);});
+  renderKeypad();
+}
+
+function renderKeypad(){
+  const g=document.getElementById('keypadGrid');
+  g.innerHTML='';
+  const keys=kpadSets[currentTab];
+  keys.forEach(k=>{
+    const b=document.createElement('button');
+    b.className='kkey';b.textContent=k;
+    b.onclick=()=>{currentInput+=k;updatePwdDisplay();};
+    g.appendChild(b);
+  });
+}
+
+function updatePwdDisplay(){
+  const d=document.getElementById('pwdDisplay');
+  d.textContent=currentInput?'*'.repeat(currentInput.length):'\u00a0';
+}
+
+function kpadAction(a){
+  if(a==='clear'){currentInput='';}
+  else if(a==='back'){currentInput=currentInput.slice(0,-1);}
+  else if(a==='space'){currentInput+=' ';}
+  updatePwdDisplay();
+}
+
+function selectRole(r){
+  selectedRole=r;
+  document.getElementById('roleSuper').classList.toggle('active',r==='super');
+  document.getElementById('roleSub').classList.toggle('active',r==='sub');
+}
+
+renderKeypad();
+
+// ===== LOGIN LOGIC =====
+let loginAttempts=0;
+let lockoutUntil=0;
+let adminRole='';
+let adminUID='admin_'+Date.now();
+
+async function attemptLogin(){
+  const now=Date.now();
+  if(lockoutUntil>now){
+    const remaining=Math.ceil((lockoutUntil-now)/60000);
+    showLoginMsg('LOCKED OUT — '+remaining+' MIN REMAINING','err');
+    return;
+  }
+  const pass=currentInput;
+  if(!pass){showLoginMsg('ENTER PASSWORD','err');return;}
+  const hash=await sha256(pass);
+
+  // Log attempt
+  db.ref('/adminLogs/loginAttempts/'+now).set({hash,role:selectedRole,success:false,timestamp:now});
+
+  let valid=false;
+
+  // Check against hardcoded hash
+  if(hash===ADMIN_HASH){valid=true;}
+
+  // Also check Firebase hashes
+  if(!valid){
+    const hashKey=selectedRole==='super'?'superAdminHash':'subAdminHash';
+    try{
+      const snap=await db.ref('/admin/'+hashKey).once('value');
+      if(snap.val()&&snap.val()===hash)valid=true;
+    }catch(e){}
+  }
+
+  if(valid){
+    loginAttempts=0;
+    adminRole=selectedRole;
+    // Update log entry
+    db.ref('/adminLogs/loginAttempts/'+now).update({success:true});
+    // Log admin login
+    const token=generateToken();
+    localStorage.setItem('_ds_admin_session',token);
+    localStorage.setItem('_ds_admin_role',adminRole);
+    db.ref('/admin/sessions/'+token).set({role:adminRole,loginAt:now,uid:adminUID});
+    db.ref('/adminLogs/adminLogins/'+now).set({role:adminRole,token,timestamp:now});
+    showLoginMsg('ACCESS GRANTED','ok');
+    setTimeout(()=>{
+      document.getElementById('loginScreen').style.display='none';
+      startAdminApp();
+    },700);
+  }else{
+    loginAttempts++;
+    db.ref('/adminLogs/failedLogins/'+now).set({timestamp:now,attempts:loginAttempts,role:selectedRole});
+    if(loginAttempts>=5){
+      lockoutUntil=Date.now()+30*60*1000;
+      showLoginMsg('ACCESS DENIED — 30 MIN LOCKOUT','err');
+      document.getElementById('lockoutMsg').textContent='ACCOUNT LOCKED FOR 30 MINUTES';
+    }else{
+      showLoginMsg('ACCESS DENIED ('+loginAttempts+'/5)','err');
+    }
+    shakePwdDisplay();
+    currentInput='';updatePwdDisplay();
+  }
+}
+
+function showLoginMsg(msg,type){
+  const el=document.getElementById('loginMsg');
+  el.textContent=msg;el.className='login-msg '+(type||'');
+}
+
+function shakePwdDisplay(){
+  const d=document.getElementById('pwdDisplay');
+  d.style.animation='none';
+  setTimeout(()=>{d.style.animation='shake .4s';},10);
+}
+
+function generateToken(){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
+
+// ===== SESSION VALIDATION =====
+async function validateSession(){
+  const token=localStorage.getItem('_ds_admin_session');
+  if(!token)return false;
+  try{
+    const snap=await db.ref('/admin/sessions/'+token).once('value');
+    return snap.exists();
+  }catch(e){return false;}
+}
+
+// ===== START ADMIN APP =====
+function startAdminApp(){
+  const app=document.getElementById('adminApp');
+  app.classList.add('visible');
+  document.getElementById('adminBadge').textContent=adminRole==='super'?'SUPER ADMIN':'SUB ADMIN';
+  // Restrict sub admin nav
+  if(adminRole==='sub'){applySubAdminRestrictions();}
+  startClock();
+  loadDashboard();
+  loadUsers();
+  loadAppeals();
+  loadWordFilter();
+  loadReports();
+  loadLoginHistory();
+  loadIPWhitelist();
+  loadSuspiciousLog();
+  loadFailedLogins();
+  loadVPNAlerts();
+  loadScreenshotAlerts();
+  loadActivityLog();
+  loadBackupRequests();
+  loadMaintenanceState();
+  loadMediaCounts();
+  listenNewUsers();
+}
+
+// ===== SUB ADMIN RESTRICTIONS =====
+async function applySubAdminRestrictions(){
+  try{
+    const snap=await db.ref('/admin/subAdminPermissions').once('value');
+    const perms=snap.val()||{};
+    const allSections=['users','chat','security','backup','media','settings','emergency'];
+    const permMap={
+      'users':['viewUsers','banUsers'],
+      'chat':['viewChats','deleteMsgs','wordFilter'],
+      'security':[],
+      'backup':[],
+      'settings':[],
+      'emergency':['wipe']
+    };
+    // For simplicity: hide sections with no perms
+    if(!perms.viewUsers&&!perms.banUsers){hideSidebarItem('users');}
+    if(!perms.viewChats&&!perms.deleteMsgs&&!perms.wordFilter){hideSidebarItem('chat');}
+    if(!perms.wipe){hideSidebarItem('emergency');}
+    // Settings only for super
+    hideSidebarItem('settings');
+  }catch(e){}
+}
+
+function hideSidebarItem(section){
+  const el=document.querySelector(`[data-section="${section}"]`);
+  if(el)el.style.display='none';
+}
+
+// ===== CLOCK =====
+function startClock(){
+  const el=document.getElementById('topTime');
+  setInterval(()=>{
+    const now=new Date();
+    el.textContent=now.toLocaleTimeString('en-US',{hour12:false});
+  },1000);
+}
+
+// ===== SIDEBAR =====
+let sidebarOpen=true;
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed',!sidebarOpen);
+  document.getElementById('mainContent').classList.toggle('expanded',!sidebarOpen);
+}
+
+// ===== SECTION NAVIGATION =====
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const sec=document.getElementById('sec-'+name);
+  if(sec)sec.classList.add('active');
+  const nav=document.querySelector(`[data-section="${name}"]`);
+  if(nav)nav.classList.add('active');
+  logAction('VIEW_SECTION',name);
+}
+
+// ===== LOGOUT =====
+function doLogout(){
+  const token=localStorage.getItem('_ds_admin_session');
+  if(token){db.ref('/admin/sessions/'+token).remove();}
+  localStorage.removeItem('_ds_admin_session');
+  localStorage.removeItem('_ds_admin_role');
+  location.reload();
+}
+
+// ===== ACTION LOGGER =====
+function logAction(action,target,extra){
+  const ts=Date.now();
+  db.ref('/adminLogs/actions/'+ts).set({
+    admin:adminRole,action,target:target||'',extra:extra||'',timestamp:ts
+  });
+}
+
+// ===== TOAST =====
+function showToast(msg,type){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+(type||'');t.textContent=msg;
+  c.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+// ===== MODAL =====
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// ===== HELPERS =====
+function fmtDate(ts){if(!ts)return'—';const d=new Date(ts);return d.toLocaleDateString()+' '+d.toLocaleTimeString('en-US',{hour12:false});}
+function fmtDateOnly(ts){if(!ts)return'—';return new Date(ts).toLocaleDateString();}
+function dayName(i){return['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i];}
+function weekday(ts){return new Date(ts).getDay();}
+
+// ===== TRUST BAR HTML =====
+function trustBarHTML(score){
+  const s=score||100;
+  const color=s>60?'#00cc00':s>30?'#cc8800':'#ff0000';
+  return `<div class="trust-bar-wrap"><div class="trust-bar"><div class="trust-fill" style="width:${s}%;background:${color};"></div></div><span class="trust-text" style="color:${color};">${s}</span></div>`;
+}
+
+// ===== PILL STATUS HTML =====
+function statusPill(status,banned){
+  if(banned)return`<span class="pill pill-banned">BANNED</span>`;
+  if(status==='online')return`<span class="pill pill-online">ONLINE</span>`;
+  return`<span class="pill pill-offline">OFFLINE</span>`;
+}
+
+// ================================================
+// SECTION 1: DASHBOARD
+// ================================================
+function loadDashboard(){
+  loadOnlineUsers();
+  loadTotalMessages();
+  loadFailedLoginsToday();
+  loadMsgBarChart();
+  loadPeakChart();
+  loadUserRetention();
+  loadHeatMap();
+  loadAnalyticsOverview();
+}
+
+function loadOnlineUsers(){
+  db.ref('/users').on('value',snap=>{
+    let count=0;
+    if(snap.val())Object.values(snap.val()).forEach(u=>{if(u.status==='online')count++;});
+    document.getElementById('statOnline').textContent=count;
+  });
+}
+
+function loadTotalMessages(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const count=snap.val()?Object.keys(snap.val()).length:0;
+    document.getElementById('statMsgs').textContent=count;
+  });
+}
+
+function loadFailedLoginsToday(){
+  db.ref('/adminLogs/failedLogins').once('value',snap=>{
+    const today=new Date().toDateString();
+    let count=0;
+    if(snap.val())Object.values(snap.val()).forEach(v=>{if(new Date(v.timestamp).toDateString()===today)count++;});
+    document.getElementById('statFailed').textContent=count;
+  });
+}
+
+function loadMsgBarChart(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const dayCounts={};
+    const now=Date.now();
+    for(let i=6;i>=0;i--){
+      const d=new Date(now-i*86400000);
+      dayCounts[d.toDateString()]=0;
+    }
+    Object.values(msgs).forEach(m=>{
+      if(m.timestamp){
+        const d=new Date(m.timestamp).toDateString();
+        if(dayCounts[d]!==undefined)dayCounts[d]++;
+      }
+    });
+    const labels=Object.keys(dayCounts).map(d=>dayName(new Date(d).getDay()));
+    const values=Object.values(dayCounts);
+    drawBarChart('msgBarChart',labels,values);
+  });
+}
+
+function drawBarChart(canvasId,labels,values){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  canvas.width=canvas.parentElement.clientWidth-24;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  const maxV=Math.max(...values,1);
+  const padL=36,padB=28,padT=10,padR=10;
+  const bW=(W-padL-padR)/labels.length;
+  // Grid lines
+  ctx.strokeStyle='#1a0000';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=padT+(H-padT-padB)*i/4;
+    ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke();
+    ctx.fillStyle='#440000';ctx.font='10px Courier New';ctx.textAlign='right';
+    ctx.fillText(Math.round(maxV*(4-i)/4),padL-4,y+4);
+  }
+  // Bars
+  values.forEach((v,i)=>{
+    const bH=(v/maxV)*(H-padT-padB);
+    const x=padL+i*bW+bW*.15;
+    const y=H-padB-bH;
+    const grad=ctx.createLinearGradient(0,y,0,H-padB);
+    grad.addColorStop(0,'#ff0000');grad.addColorStop(1,'#440000');
+    ctx.fillStyle=grad;ctx.fillRect(x,y,bW*.7,bH);
+    ctx.fillStyle='#882222';ctx.font='10px Courier New';ctx.textAlign='center';
+    ctx.fillText(labels[i],padL+i*bW+bW/2,H-padB+14);
+    if(v>0){
+      ctx.fillStyle='#ff4444';
+      ctx.fillText(v,padL+i*bW+bW/2,y-4);
+    }
+  });
+}
+
+function loadPeakChart(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const hours=new Array(24).fill(0);
+    Object.values(msgs).forEach(m=>{if(m.timestamp)hours[new Date(m.timestamp).getHours()]++;});
+    drawHorizontalBarChart('peakChart',hours);
+  });
+}
+
+function drawHorizontalBarChart(canvasId,hours){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  canvas.width=canvas.parentElement.clientWidth-24;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  const maxV=Math.max(...hours,1);
+  const rowH=H/24;
+  const padL=40,padR=50;
+  hours.forEach((v,h)=>{
+    const y=h*rowH+rowH*.1;
+    const bH=rowH*.8;
+    const bW=(v/maxV)*(W-padL-padR);
+    const grad=ctx.createLinearGradient(padL,0,padL+bW,0);
+    grad.addColorStop(0,'#440000');grad.addColorStop(1,'#ff0000');
+    ctx.fillStyle=grad;ctx.fillRect(padL,y,bW,bH);
+    ctx.fillStyle='#882222';ctx.font='9px Courier New';ctx.textAlign='right';
+    ctx.fillText((h+'').padStart(2,'0')+':00',padL-4,y+bH/2+3);
+    if(v>0){ctx.fillStyle='#ff4444';ctx.textAlign='left';ctx.fillText(v,padL+bW+4,y+bH/2+3);}
+  });
+}
+
+function loadUserRetention(){
+  db.ref('/users').once('value',snap=>{
+    const users=snap.val()||{};
+    const total=Object.keys(users).length;
+    const now=Date.now();
+    let dau=0,wau=0;
+    Object.values(users).forEach(u=>{
+      const ls=u.lastSeen||0;
+      if(now-ls<86400000)dau++;
+      if(now-ls<7*86400000)wau++;
+    });
+    document.getElementById('statDAU').textContent=dau;
+    document.getElementById('statWAU').textContent=wau;
+    document.getElementById('statTotalUsers').textContent=total;
+  });
+}
+
+function loadHeatMap(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const now=new Date();
+    const year=now.getFullYear();const month=now.getMonth();
+    const daysInMonth=new Date(year,month+1,0).getDate();
+    const firstDay=new Date(year,month,1).getDay();
+    const dayCounts={};
+    for(let d=1;d<=daysInMonth;d++)dayCounts[d]=0;
+    Object.values(msgs).forEach(m=>{
+      if(m.timestamp){
+        const md=new Date(m.timestamp);
+        if(md.getMonth()===month&&md.getFullYear()===year){
+          dayCounts[md.getDate()]=(dayCounts[md.getDate()]||0)+1;
+        }
+      }
+    });
+    const maxC=Math.max(...Object.values(dayCounts),1);
+    const grid=document.getElementById('heatmapGrid');grid.innerHTML='';
+    // Empty cells before first day
+    for(let i=0;i<firstDay;i++){
+      const c=document.createElement('div');c.className='hm-cell';c.style.opacity='0';grid.appendChild(c);
+    }
+    for(let d=1;d<=daysInMonth;d++){
+      const c=document.createElement('div');c.className='hm-cell';
+      const count=dayCounts[d];
+      const intensity=Math.min(count/maxC,1);
+      const r=Math.round(26+intensity*229);
+      const g=0,b=0;
+      c.style.background=`rgb(${r},${g},${b})`;
+      c.style.border=intensity>0?'1px solid #660000':'1px solid #110000';
+      c.innerHTML=`<span>${d}</span>${count>0?`<span style="font-size:.4rem;color:#ff8888;">${count}</span>`:''}`;
+      c.title=`Day ${d}: ${count} messages`;
+      grid.appendChild(c);
+    }
+  });
+}
+
+function loadAnalyticsOverview(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    let media=0;
+    Object.values(msgs).forEach(m=>{if(['image','video','audio','file'].includes(m.type))media++;});
+    document.getElementById('statTotalMedia').textContent=media;
+  });
+}
+
+// ================================================
+// SECTION 2: USER MANAGEMENT
+// ================================================
+let allUsersData={};
+let currentWarnUID='';
+let currentBanUID='';
+let currentNotesUID='';
+
+function loadUsers(){
+  db.ref('/users').once('value',snap=>{
+    allUsersData=snap.val()||{};
+    renderUsersTable(allUsersData);
+  });
+}
+
+function renderUsersTable(users){
+  const tbody=document.getElementById('usersBody');
+  const uids=Object.keys(users);
+  if(!uids.length){tbody.innerHTML='<tr><td colspan="5" class="no-data">No users found.</td></tr>';return;}
+  tbody.innerHTML=uids.map(uid=>{
+    const u=users[uid];
+    const banned=u.banned||false;
+    const trust=u.trustScore!==undefined?u.trustScore:100;
+    return`<tr>
+      <td>${esc(u.username||uid)}</td>
+      <td>${statusPill(u.status,banned)}</td>
+      <td>${u.messagesSent||0}</td>
+      <td>${trustBarHTML(trust)}</td>
+      <td>
+        <button class="btn btn-red" onclick="viewUser('${uid}')">VIEW</button>
+        <button class="btn btn-yellow" onclick="openWarnModal('${uid}')">WARN</button>
+        ${banned
+          ?`<button class="btn btn-green" onclick="unbanUser('${uid}')">UNBAN</button>`
+          :`<button class="btn btn-danger" onclick="openBanModal('${uid}')">BAN</button>`
+        }
+        <button class="btn btn-gray" onclick="openNotesModal('${uid}')">NOTES</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function viewUser(uid){
+  const u=allUsersData[uid]||{};
+  let html=`
+    <div class="info-row">
+      <div class="info-kv"><div class="info-k">USERNAME</div><div class="info-v">${esc(u.username||uid)}</div></div>
+      <div class="info-kv"><div class="info-k">STATUS</div><div class="info-v">${statusPill(u.status,u.banned)}</div></div>
+    </div>
+    <div class="info-row">
+      <div class="info-kv"><div class="info-k">BIO</div><div class="info-v">${esc(u.bio||'—')}</div></div>
+      <div class="info-kv"><div class="info-k">LAST SEEN</div><div class="info-v">${fmtDate(u.lastSeen)}</div></div>
+    </div>
+    <div class="info-row">
+      <div class="info-kv"><div class="info-k">TRUST SCORE</div><div class="info-v">${trustBarHTML(u.trustScore!==undefined?u.trustScore:100)}</div></div>
+      <div class="info-kv"><div class="info-k">MSGS SENT</div><div class="info-v">${u.messagesSent||0}</div></div>
+    </div>`;
+
+  // Login history
+  db.ref('/loginHistory/'+uid).limitToLast(5).once('value',snap=>{
+    const logins=snap.val()||{};
+    const loginEntries=Object.values(logins).slice(-5).reverse();
+    html+=`<div class="sub-title">RECENT LOGIN HISTORY</div>
+    <table><thead><tr><th>DATE</th><th>IP</th><th>DEVICE</th></tr></thead><tbody>`;
+    if(loginEntries.length){
+      loginEntries.forEach(l=>{
+        html+=`<tr><td>${fmtDate(l.timestamp)}</td><td>${esc(l.ip||'—')}</td><td>${esc(l.device||'—')}</td></tr>`;
+      });
+    }else{html+=`<tr><td colspan="3" class="no-data">No login history.</td></tr>`;}
+    html+=`</tbody></table>`;
+
+    // Warnings
+    db.ref('/users/'+uid+'/warnings').once('value',wsnap=>{
+      const warns=wsnap.val()||{};
+      const wEntries=Object.values(warns);
+      html+=`<div class="sub-title">WARNINGS (${wEntries.length})</div>`;
+      if(wEntries.length){
+        wEntries.forEach(w=>{html+=`<div style="font-size:.65rem;color:#cc8800;border-left:2px solid #cc8800;padding-left:8px;margin-bottom:4px;">${fmtDate(w.timestamp)}: ${esc(w.message||'')}</div>`;});
+      }else{html+=`<div class="no-data">No warnings.</div>`;}
+
+      document.getElementById('userDetailContent').innerHTML=html;
+      openModal('userDetailModal');
+    });
+  });
+  logAction('VIEW_USER',uid);
+}
+
+function openWarnModal(uid){
+  currentWarnUID=uid;
+  document.getElementById('warnText').value='';
+  openModal('warnModal');
+}
+
+async function submitWarn(){
+  const uid=currentWarnUID;if(!uid)return;
+  const msg=document.getElementById('warnText').value.trim();
+  if(!msg){showToast('Enter warning message','');return;}
+  const ts=Date.now();
+  await db.ref('/users/'+uid+'/warnings/'+ts).set({message:msg,issuedBy:adminRole,timestamp:ts});
+  // Decrease trust score
+  const snap=await db.ref('/users/'+uid+'/trustScore').once('value');
+  const score=snap.val()!==null?snap.val():100;
+  await db.ref('/users/'+uid+'/trustScore').set(Math.max(0,score-20));
+  logAction('WARN_USER',uid,msg);
+  showToast('Warning issued to '+uid,'yellow');
+  closeModal('warnModal');
+  loadUsers();
+}
+
+function openBanModal(uid){
+  currentBanUID=uid;
+  document.getElementById('banReason').value='';
+  openModal('banModal');
+}
+
+async function submitBan(){
+  const uid=currentBanUID;if(!uid)return;
+  const reason=document.getElementById('banReason').value.trim()||'No reason given';
+  await db.ref('/users/'+uid+'/banned').set(true);
+  await db.ref('/users/'+uid+'/banReason').set(reason);
+  const ts=Date.now();
+  await db.ref('/adminLogs/bans/'+ts).set({uid,reason,bannedBy:adminRole,timestamp:ts});
+  logAction('BAN_USER',uid,reason);
+  showToast('User '+uid+' banned','');
+  closeModal('banModal');
+  loadUsers();
+}
+
+async function unbanUser(uid){
+  await db.ref('/users/'+uid+'/banned').set(false);
+  await db.ref('/users/'+uid+'/banReason').remove();
+  logAction('UNBAN_USER',uid);
+  showToast('User '+uid+' unbanned','green');
+  loadUsers();
+}
+
+function openNotesModal(uid){
+  currentNotesUID=uid;
+  db.ref('/adminNotes/'+uid).once('value',snap=>{
+    document.getElementById('notesText').value=snap.val()||'';
+    openModal('notesModal');
+  });
+}
+
+async function saveNotes(){
+  const uid=currentNotesUID;if(!uid)return;
+  const notes=document.getElementById('notesText').value;
+  await db.ref('/adminNotes/'+uid).set(notes);
+  logAction('SAVE_NOTES',uid);
+  showToast('Notes saved','green');
+  closeModal('notesModal');
+}
+
+function exportUsersCSV(){
+  const users=allUsersData;
+  const rows=[['Username','Status','Banned','Messages Sent','Trust Score']];
+  Object.values(users).forEach(u=>{
+    rows.push([u.username||'',u.status||'offline',u.banned?'YES':'NO',u.messagesSent||0,u.trustScore!==undefined?u.trustScore:100]);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='darkshadow_users_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  logAction('EXPORT_CSV','users');
+}
+
+function loadAppeals(){
+  db.ref('/appeals').once('value',snap=>{
+    const appeals=snap.val()||{};
+    const tbody=document.getElementById('appealsBody');
+    const ids=Object.keys(appeals);
+    if(!ids.length){tbody.innerHTML='<tr><td colspan="5" class="no-data">No appeals.</td></tr>';return;}
+    tbody.innerHTML=ids.map(id=>{
+      const a=appeals[id];
+      return`<tr>
+        <td>${esc(a.username||a.uid||'')}</td>
+        <td>${esc(a.reason||'')}</td>
+        <td>${fmtDateOnly(a.timestamp)}</td>
+        <td>${esc(a.status||'pending')}</td>
+        <td>
+          <button class="btn btn-green" onclick="approveAppeal('${id}','${a.uid||''}')">APPROVE</button>
+          <button class="btn btn-red" onclick="rejectAppeal('${id}')">REJECT</button>
+        </td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+async function approveAppeal(id,uid){
+  await db.ref('/appeals/'+id+'/status').set('approved');
+  if(uid)await db.ref('/users/'+uid+'/banned').set(false);
+  logAction('APPROVE_APPEAL',id);
+  showToast('Appeal approved','green');
+  loadAppeals();
+}
+
+async function rejectAppeal(id){
+  await db.ref('/appeals/'+id+'/status').set('rejected');
+  logAction('REJECT_APPEAL',id);
+  showToast('Appeal rejected','');
+  loadAppeals();
+}
+
+function listenNewUsers(){
+  db.ref('/users').on('child_added',snap=>{
+    showToast('NEW USER REGISTERED: '+(snap.val().username||snap.key),'yellow');
+    document.getElementById('newUserAlerts').textContent='Latest: '+(snap.val().username||snap.key)+' at '+new Date().toLocaleTimeString();
+  });
+}
+
+// ================================================
+// SECTION 3: CHAT MONITORING
+// ================================================
+function loadMessages(){
+  const listEl=document.getElementById('msgList');
+  listEl.innerHTML='<div style="color:#882222;font-size:.7rem;">Loading...</div>';
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const keys=Object.keys(msgs);
+    if(!keys.length){listEl.innerHTML='<div class="no-data">No messages.</div>';return;}
+    listEl.innerHTML=keys.reverse().slice(0,200).map(key=>{
+      const m=msgs[key];
+      if(m.deleted)return`<div style="opacity:.3;font-size:.65rem;padding:4px 0;border-bottom:1px solid #110000;">[DELETED] ${fmtDate(m.timestamp)}</div>`;
+      return`<div style="padding:6px 0;border-bottom:1px solid #110000;display:flex;justify-content:space-between;align-items:start;gap:8px;">
+        <div>
+          <span style="color:#cc0000;font-size:.65rem;">${esc(m.sender||m.senderName||'?')} · ${fmtDate(m.timestamp)}</span><br>
+          <span style="color:#882222;font-size:.72rem;">${esc((m.text||m.content||'[Media]').slice(0,80))}</span>
+        </div>
+        <button class="btn btn-red" onclick="deleteMessage('${key}')">DEL</button>
+      </div>`;
+    }).join('');
+    logAction('VIEW_MESSAGES','owner_girlfriend');
+  });
+}
+
+async function deleteMessage(key){
+  await db.ref('/chats/owner_girlfriend/messages/'+key+'/deleted').set(true);
+  logAction('DELETE_MESSAGE',key);
+  showToast('Message deleted','');
+  loadMessages();
+}
+
+async function sendBroadcast(){
+  const text=document.getElementById('broadcastText').value.trim();
+  if(!text){showToast('Enter broadcast text','');return;}
+  const ts=Date.now();
+  await db.ref('/broadcasts/'+ts).set({text,sentBy:adminRole,timestamp:ts});
+  logAction('BROADCAST','',text.slice(0,40));
+  showToast('Broadcast sent','green');
+  document.getElementById('broadcastText').value='';
+}
+
+async function pinAnnouncement(){
+  const text=document.getElementById('announcementText').value.trim();
+  if(!text){showToast('Enter announcement','');return;}
+  await db.ref('/announcements/current').set({text,pinnedAt:Date.now(),pinnedBy:adminRole});
+  logAction('PIN_ANNOUNCEMENT','',text.slice(0,40));
+  showToast('Announcement pinned','green');
+  document.getElementById('announcementText').value='';
+}
+
+function loadWordFilter(){
+  db.ref('/chats/owner_girlfriend/wordFilter').once('value',snap=>{
+    const words=snap.val()||[];
+    const container=document.getElementById('wordFilterList');
+    if(!words.length){container.innerHTML='<div class="no-data">No filtered words.</div>';return;}
+    container.innerHTML=words.map((w,i)=>`
+      <div class="ip-chip">${esc(w)}<button onclick="removeWord(${i})">&#10005;</button></div>
+    `).join('');
+  });
+}
+
+async function addWord(){
+  const w=document.getElementById('wordFilterInput').value.trim();
+  if(!w)return;
+  const snap=await db.ref('/chats/owner_girlfriend/wordFilter').once('value');
+  const words=snap.val()||[];
+  if(!words.includes(w)){words.push(w);}
+  await db.ref('/chats/owner_girlfriend/wordFilter').set(words);
+  logAction('ADD_WORD_FILTER','',w);
+  document.getElementById('wordFilterInput').value='';
+  showToast('Word added','green');
+  loadWordFilter();
+}
+
+async function removeWord(index){
+  const snap=await db.ref('/chats/owner_girlfriend/wordFilter').once('value');
+  const words=snap.val()||[];
+  words.splice(index,1);
+  await db.ref('/chats/owner_girlfriend/wordFilter').set(words);
+  logAction('REMOVE_WORD_FILTER','',index+'');
+  showToast('Word removed','');
+  loadWordFilter();
+}
+
+function loadReports(){
+  db.ref('/reports').once('value',snap=>{
+    const reports=snap.val()||{};
+    const tbody=document.getElementById('reportsBody');
+    const ids=Object.keys(reports);
+    if(!ids.length){tbody.innerHTML='<tr><td colspan="6" class="no-data">No reports.</td></tr>';return;}
+    tbody.innerHTML=ids.map(id=>{
+      const r=reports[id];
+      return`<tr>
+        <td>${esc(r.reporter||'')}</td>
+        <td>${esc(r.reported||'')}</td>
+        <td>${esc(r.reason||'')}</td>
+        <td>${fmtDateOnly(r.timestamp)}</td>
+        <td>${esc(r.status||'open')}</td>
+        <td>
+          <button class="btn btn-yellow" onclick="openWarnModal('${r.reported||''}')">WARN</button>
+          <button class="btn btn-red" onclick="openBanModal('${r.reported||''}')">BAN</button>
+          <button class="btn btn-gray" onclick="dismissReport('${id}')">DISMISS</button>
+        </td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+async function dismissReport(id){
+  await db.ref('/reports/'+id+'/status').set('dismissed');
+  logAction('DISMISS_REPORT',id);
+  showToast('Report dismissed','');
+  loadReports();
+}
+
+// ================================================
+// SECTION 4: SECURITY
+// ================================================
+let loginHistoryAll=[];
+let loginHistPage=0;
+const PAGE_SIZE=20;
+
+function loadLoginHistory(){
+  db.ref('/loginHistory').once('value',snap=>{
+    const all=snap.val()||{};
+    loginHistoryAll=[];
+    const filter=document.getElementById('loginHistoryFilter');
+    const existingOpts=Array.from(filter.options).map(o=>o.value);
+    Object.keys(all).forEach(uid=>{
+      if(!existingOpts.includes(uid)){
+        const opt=document.createElement('option');opt.value=uid;opt.textContent=uid;filter.appendChild(opt);
+      }
+      const entries=all[uid];
+      if(entries&&typeof entries==='object'){
+        Object.values(entries).forEach(e=>{loginHistoryAll.push({uid,...e});});
+      }
+    });
+    loginHistoryAll.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+    renderLoginHist();
+  });
+}
+
+function filterLoginHistory(){
+  const uid=document.getElementById('loginHistoryFilter').value;
+  loginHistPage=0;
+  renderLoginHist(uid);
+}
+
+function renderLoginHist(filterUID){
+  let data=loginHistoryAll;
+  if(filterUID)data=data.filter(e=>e.uid===filterUID);
+  const total=data.length;
+  const start=loginHistPage*PAGE_SIZE;
+  const page=data.slice(start,start+PAGE_SIZE);
+  const tbody=document.getElementById('loginHistBody');
+  if(!page.length){tbody.innerHTML='<tr><td colspan="6" class="no-data">No records.</td></tr>';return;}
+  tbody.innerHTML=page.map(e=>`<tr>
+    <td>${esc(e.uid||'')}</td>
+    <td>${fmtDateOnly(e.timestamp)}</td>
+    <td>${new Date(e.timestamp||0).toLocaleTimeString('en-US',{hour12:false})}</td>
+    <td>${esc(e.device||'—')}</td>
+    <td>${esc(e.ip||'—')}</td>
+    <td><span class="pill ${e.success===false?'pill-banned':'pill-online'}">${e.success===false?'FAILED':'OK'}</span></td>
+  </tr>`).join('');
+  // Pagination
+  const pg=document.getElementById('loginHistPagination');
+  const totalPages=Math.ceil(total/PAGE_SIZE);
+  pg.innerHTML=`<button class="page-btn" onclick="changeLoginPage(-1)">&lt;</button>
+    <span class="page-info">${loginHistPage+1}/${totalPages||1}</span>
+    <button class="page-btn" onclick="changeLoginPage(1)">&gt;</button>`;
+}
+
+function changeLoginPage(dir){
+  const filter=document.getElementById('loginHistoryFilter').value;
+  const data=filter?loginHistoryAll.filter(e=>e.uid===filter):loginHistoryAll;
+  const total=Math.ceil(data.length/PAGE_SIZE);
+  loginHistPage=Math.max(0,Math.min(total-1,loginHistPage+dir));
+  renderLoginHist(filter);
+}
+
+function loadIPWhitelist(){
+  db.ref('/security/ipWhitelist').once('value',snap=>{
+    const ips=snap.val()||[];
+    const container=document.getElementById('ipWhitelistContainer');
+    if(!ips.length){container.innerHTML='<div class="no-data">No IPs whitelisted.</div>';return;}
+    container.innerHTML=ips.map((ip,i)=>`
+      <div class="ip-chip">${esc(ip)}<button onclick="removeIP(${i})">&#10005;</button></div>
+    `).join('');
+  });
+}
+
+async function addIP(){
+  const ip=document.getElementById('ipInput').value.trim();
+  if(!ip)return;
+  const snap=await db.ref('/security/ipWhitelist').once('value');
+  const ips=snap.val()||[];
+  if(!ips.includes(ip))ips.push(ip);
+  await db.ref('/security/ipWhitelist').set(ips);
+  logAction('ADD_IP_WHITELIST','',ip);
+  document.getElementById('ipInput').value='';
+  showToast('IP added to whitelist','green');
+  loadIPWhitelist();
+}
+
+async function removeIP(index){
+  const snap=await db.ref('/security/ipWhitelist').once('value');
+  const ips=snap.val()||[];
+  ips.splice(index,1);
+  await db.ref('/security/ipWhitelist').set(ips);
+  logAction('REMOVE_IP_WHITELIST','',index+'');
+  showToast('IP removed','');
+  loadIPWhitelist();
+}
+
+function loadSuspiciousLog(){
+  db.ref('/adminLogs/suspicious').once('value',snap=>{
+    const logs=snap.val()||{};
+    const tbody=document.getElementById('suspiciousBody');
+    const entries=Object.values(logs);
+    if(!entries.length){tbody.innerHTML='<tr><td colspan="4" class="no-data">No suspicious activity.</td></tr>';return;}
+    entries.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+    tbody.innerHTML=entries.map(e=>`<tr>
+      <td>${esc(e.user||e.uid||'—')}</td>
+      <td>${esc(e.type||'—')}</td>
+      <td>${fmtDate(e.timestamp)}</td>
+      <td>${esc(e.details||'—')}</td>
+    </tr>`).join('');
+  });
+}
+
+async function clearSuspiciousLog(){
+  await db.ref('/adminLogs/suspicious').remove();
+  logAction('CLEAR_SUSPICIOUS_LOG','');
+  showToast('Suspicious log cleared','green');
+  loadSuspiciousLog();
+}
+
+function loadFailedLogins(){
+  db.ref('/adminLogs/failedLogins').once('value',snap=>{
+    const logs=snap.val()||{};
+    const tbody=document.getElementById('failedLoginsBody');
+    const entries=Object.entries(logs);
+    if(!entries.length){tbody.innerHTML='<tr><td colspan="4" class="no-data">No records.</td></tr>';return;}
+    tbody.innerHTML=entries.map(([key,v])=>`<tr>
+      <td>${esc(v.ip||key)}</td>
+      <td>${fmtDate(v.timestamp)}</td>
+      <td>${v.attempts||1}</td>
+      <td><button class="btn btn-red" onclick="blockIP('${esc(v.ip||key)}')">BLOCK IP</button></td>
+    </tr>`).join('');
+  });
+}
+
+async function blockIP(ip){
+  if(!ip)return;
+  const snap=await db.ref('/security/blockedIPs').once('value');
+  const ips=snap.val()||[];
+  if(!ips.includes(ip))ips.push(ip);
+  await db.ref('/security/blockedIPs').set(ips);
+  logAction('BLOCK_IP','',ip);
+  showToast('IP blocked: '+ip,'');
+}
+
+function loadVPNAlerts(){
+  db.ref('/adminLogs/vpnAlerts').once('value',snap=>{
+    const logs=snap.val()||{};
+    const tbody=document.getElementById('vpnBody');
+    const entries=Object.values(logs);
+    if(!entries.length){tbody.innerHTML='<tr><td colspan="3" class="no-data">No VPN alerts.</td></tr>';return;}
+    tbody.innerHTML=entries.map(e=>`<tr>
+      <td>${esc(e.user||'—')}</td>
+      <td>${esc(e.ip||'—')}</td>
+      <td>${fmtDate(e.timestamp)}</td>
+    </tr>`).join('');
+  });
+}
+
+function loadScreenshotAlerts(){
+  db.ref('/alerts/screenshot').once('value',snap=>{
+    const alerts=snap.val()||{};
+    const tbody=document.getElementById('screenshotBody');
+    const ids=Object.keys(alerts);
+    if(!ids.length){tbody.innerHTML='<tr><td colspan="3" class="no-data">No alerts.</td></tr>';return;}
+    tbody.innerHTML=ids.map(id=>{
+      const a=alerts[id];
+      return`<tr>
+        <td>${esc(a.user||'—')}</td>
+        <td>${fmtDate(a.timestamp)}</td>
+        <td><button class="btn btn-gray" onclick="dismissScreenshot('${id}')">DISMISS</button></td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+async function dismissScreenshot(id){
+  await db.ref('/alerts/screenshot/'+id).remove();
+  logAction('DISMISS_SCREENSHOT',id);
+  showToast('Alert dismissed','green');
+  loadScreenshotAlerts();
+}
+
+// ================================================
+// SECTION 5: BACKUP
+// ================================================
+async function fullBackup(){
+  showToast('Reading database...','yellow');
+  try{
+    const [chatsSnap,usersSnap]=await Promise.all([
+      db.ref('/chats').once('value'),
+      db.ref('/users').once('value')
+    ]);
+    const backup={
+      chats:chatsSnap.val(),
+      users:usersSnap.val(),
+      exportedAt:new Date().toISOString(),
+      exportedBy:adminRole
+    };
+    const json=JSON.stringify(backup,null,2);
+    const blob=new Blob([json],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='darkshadow_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+    logAction('FULL_BACKUP','');
+    showToast('Backup downloaded','green');
+  }catch(e){showToast('Backup error: '+e.message,'');}
+}
+
+function loadBackupRequests(){
+  db.ref('/backupRequests').once('value',snap=>{
+    const requests=snap.val()||{};
+    const tbody=document.getElementById('backupRequestsBody');
+    const ids=Object.keys(requests);
+    if(!ids.length){tbody.innerHTML='<tr><td colspan="4" class="no-data">No backup requests.</td></tr>';return;}
+    tbody.innerHTML=ids.map(id=>{
+      const r=requests[id];
+      return`<tr>
+        <td>${esc(r.user||r.uid||'')}</td>
+        <td>${fmtDate(r.requestedAt||r.timestamp)}</td>
+        <td>${esc(r.status||'pending')}</td>
+        <td>
+          <button class="btn btn-green" onclick="approveBackup('${id}','${r.uid||''}')">APPROVE</button>
+          <button class="btn btn-red" onclick="rejectBackup('${id}')">REJECT</button>
+        </td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+async function approveBackup(id,uid){
+  await db.ref('/backupRequests/'+id+'/status').set('approved');
+  if(uid){
+    const msgSnap=await db.ref('/chats/owner_girlfriend/messages').orderByChild('sender').equalTo(uid).once('value');
+    const data={uid,messages:msgSnap.val(),exportedAt:new Date().toISOString()};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='backup_'+uid+'_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  }
+  logAction('APPROVE_BACKUP',id);
+  showToast('Backup approved','green');
+  loadBackupRequests();
+}
+
+async function rejectBackup(id){
+  await db.ref('/backupRequests/'+id+'/status').set('rejected');
+  logAction('REJECT_BACKUP',id);
+  showToast('Backup rejected','');
+  loadBackupRequests();
+}
+
+// ================================================
+// SECTION 6: MEDIA
+// ================================================
+function loadMediaCounts(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const counts={image:0,video:0,audio:0,file:0};
+    Object.values(msgs).forEach(m=>{
+      if(m.type&&counts[m.type]!==undefined)counts[m.type]++;
+    });
+    document.getElementById('mc-photo').textContent=counts.image;
+    document.getElementById('mc-video').textContent=counts.video;
+    document.getElementById('mc-audio').textContent=counts.audio;
+    document.getElementById('mc-file').textContent=counts.file;
+    document.getElementById('mc-total').textContent=counts.image+counts.video+counts.audio+counts.file;
+  });
+}
+
+function loadMedia(){
+  db.ref('/chats/owner_girlfriend/messages').once('value',snap=>{
+    const msgs=snap.val()||{};
+    const tbody=document.getElementById('mediaBody');
+    const mediaTypes=['image','video','audio','file'];
+    const entries=Object.entries(msgs).filter(([,m])=>mediaTypes.includes(m.type)&&!m.deleted);
+    if(!entries.length){tbody.innerHTML='<tr><td colspan="4" class="no-data">No media.</td></tr>';return;}
+    tbody.innerHTML=entries.map(([key,m])=>`<tr>
+      <td>${esc(m.type||'')}</td>
+      <td>${esc(m.sender||m.senderName||'?')}</td>
+      <td>${fmtDate(m.timestamp)}</td>
+      <td><button class="btn btn-red" onclick="deleteMediaMsg('${key}','${esc(m.fileUrl||'')}')">DELETE</button></td>
+    </tr>`).join('');
+  });
+}
+
+async function deleteMediaMsg(key,fileUrl){
+  await db.ref('/chats/owner_girlfriend/messages/'+key+'/deleted').set(true);
+  if(fileUrl){
+    try{await storage.refFromURL(fileUrl).delete();}catch(e){}
+  }
+  logAction('DELETE_MEDIA',key);
+  showToast('Media deleted','');
+  loadMedia();
+  loadMediaCounts();
+}
+
+// ================================================
+// SECTION 7: SETTINGS
+// ================================================
+function loadActivityLog(){
+  db.ref('/adminLogs/actions').limitToLast(50).once('value',snap=>{
+    const logs=snap.val()||{};
+    const tbody=document.getElementById('activityLogBody');
+    const entries=Object.values(logs).reverse();
+    if(!entries.length){tbody.innerHTML='<tr><td colspan="4" class="no-data">No actions logged.</td></tr>';return;}
+    tbody.innerHTML=entries.map(e=>`<tr>
+      <td>${esc(e.admin||'—')}</td>
+      <td>${esc(e.action||'—')}</td>
+      <td>${esc(e.target||'—')}</td>
+      <td>${fmtDate(e.timestamp)}</td>
+    </tr>`).join('');
+  });
+}
+
+async function saveSubAdminPerms(){
+  const perms={
+    viewUsers:document.getElementById('perm-viewUsers').checked,
+    banUsers:document.getElementById('perm-banUsers').checked,
+    viewChats:document.getElementById('perm-viewChats').checked,
+    deleteMsgs:document.getElementById('perm-deleteMsgs').checked,
+    wipe:document.getElementById('perm-wipe').checked,
+    wordFilter:document.getElementById('perm-wordFilter').checked
+  };
+  await db.ref('/admin/subAdminPermissions').set(perms);
+  logAction('SAVE_SUBADMIN_PERMS','');
+  showToast('Permissions saved','green');
+}
+
+async function loadSubAdminPerms(){
+  const snap=await db.ref('/admin/subAdminPermissions').once('value');
+  const perms=snap.val()||{};
+  Object.keys(perms).forEach(k=>{
+    const el=document.getElementById('perm-'+k.replace(/([A-Z])/g,'-$1').toLowerCase().replace('--','-'));
+    if(el)el.checked=!!perms[k];
+  });
+  // Permission mapping fix:
+  const map={viewUsers:'perm-viewUsers',banUsers:'perm-banUsers',viewChats:'perm-viewChats',deleteMsgs:'perm-deleteMsgs',wipe:'perm-wipe',wordFilter:'perm-wordFilter'};
+  Object.entries(map).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.checked=!!perms[k];});
+}
+
+async function sendUpdateAlert(){
+  const version=document.getElementById('updateVersion').value.trim();
+  const message=document.getElementById('updateMessage').value.trim();
+  if(!version||!message){showToast('Fill all fields','');return;}
+  await db.ref('/system/updateAlert').set({version,message,sentBy:adminRole,sentAt:Date.now()});
+  logAction('SEND_UPDATE_ALERT','',version);
+  showToast('Update alert sent','green');
+}
+
+async function setSystemStatus(){
+  const online=document.getElementById('systemOnlineToggle').checked;
+  await db.ref('/system/status').set(online?'online':'offline');
+  document.getElementById('systemStatusLabel').textContent=online?'SYSTEM ONLINE':'SYSTEM OFFLINE';
+  logAction('SET_SYSTEM_STATUS','',online?'online':'offline');
+  showToast('System status: '+(online?'ONLINE':'OFFLINE'),'green');
+}
+
+// Load system status
+db.ref('/system/status').once('value',snap=>{
+  const status=snap.val();
+  if(status){
+    document.getElementById('systemOnlineToggle').checked=status==='online';
+    document.getElementById('systemStatusLabel').textContent=status==='online'?'SYSTEM ONLINE':'SYSTEM OFFLINE';
+  }
+});
+
+// ================================================
+// EMERGENCY
+// ================================================
+function loadMaintenanceState(){
+  db.ref('/system/maintenance').once('value',snap=>{
+    const m=snap.val();
+    if(m){
+      document.getElementById('maintenanceToggle').checked=!!m.active;
+      document.getElementById('maintenanceLabel').textContent=m.active?'MAINTENANCE ON':'MAINTENANCE OFF';
+      document.getElementById('maintenanceMsg').value=m.message||'';
+    }
+  });
+}
+
+async function setMaintenance(){
+  const active=document.getElementById('maintenanceToggle').checked;
+  const message=document.getElementById('maintenanceMsg').value||'System under maintenance. Please wait.';
+  await db.ref('/system/maintenance').set({active,message,setBy:adminRole,setAt:Date.now()});
+  document.getElementById('maintenanceLabel').textContent=active?'MAINTENANCE ON':'MAINTENANCE OFF';
+  logAction('SET_MAINTENANCE','',active?'on':'off');
+  showToast('Maintenance mode: '+(active?'ON':'OFF'),'yellow');
+}
+
+async function scheduleMaintenance(){
+  const time=document.getElementById('scheduledTime').value;
+  const reason=document.getElementById('scheduledReason').value.trim();
+  if(!time||!reason){showToast('Fill all fields','');return;}
+  await db.ref('/system/scheduledMaintenance').set({scheduledFor:new Date(time).getTime(),reason,setBy:adminRole,setAt:Date.now()});
+  logAction('SCHEDULE_MAINTENANCE','',time);
+  showToast('Maintenance scheduled','green');
+}
+
+function initiateWipe(){
+  if(adminRole!=='super'){showToast('SUPER ADMIN ONLY','');return;}
+  document.getElementById('wipeStep1').style.display='none';
+  document.getElementById('wipeStep2').style.display='block';
+}
+
+function cancelWipe(){
+  document.getElementById('wipeStep1').style.display='block';
+  document.getElementById('wipeStep2').style.display='none';
+  document.getElementById('wipeConfirmInput').value='';
+}
+
+function executeWipe(){
+  var wipeInputEl = document.getElementById('wipeConfirmInput');
+  var val = wipeInputEl ? wipeInputEl.value.trim() : '';
+  if (val !== 'WIPE') {
+    alert('TYPE "WIPE" EXACTLY TO CONFIRM');
+    return;
+  }
+  // Second confirmation: require admin password
+  var pwd = prompt('SECOND CONFIRMATION REQUIRED\n\nEnter admin password to authorize wipe:');
+  if (!pwd) return;
+  // Hash the entered password and verify
+  (async function() {
+    try {
+      var enc = new TextEncoder().encode(pwd);
+      var hashBuf = await crypto.subtle.digest('SHA-256', enc);
+      var hashHex = Array.from(new Uint8Array(hashBuf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+      // Check against stored admin hash in Firebase
+      var snap = await db.ref('/admin/superAdminHash').get();
+      var storedHash = snap.exists() ? snap.val() : '';
+      // Also allow matching the hardcoded admin password hash
+      var adminPwdEnc = new TextEncoder().encode('Vikash229111198@');
+      var adminPwdBuf = await crypto.subtle.digest('SHA-256', adminPwdEnc);
+      var adminPwdHash = Array.from(new Uint8Array(adminPwdBuf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+      if (hashHex !== storedHash && hashHex !== adminPwdHash) {
+        alert('INCORRECT PASSWORD — WIPE ABORTED');
+        return;
+      }
+      // Proceed with wipe — delete all Firebase data
+      var updates = {};
+      updates['/chats'] = null;
+      updates['/sessions'] = null;
+      updates['/loginHistory'] = null;
+      updates['/calls'] = null;
+      updates['/feed'] = null;
+      updates['/reports'] = null;
+      updates['/adminLogs'] = null;
+      await db.ref('/').update(updates);
+      // Keep /users and /admin for structure but clear messages
+      var resultEl = document.getElementById('wipeResult');
+      if (resultEl) {
+        resultEl.textContent = '⚠ WIPE COMPLETE — ALL CHAT DATA DELETED';
+        resultEl.style.color = '#FF0000';
+        resultEl.style.display = 'block';
+      }
+      document.getElementById('wipeStep2').style.display='none';
+      alert('EMERGENCY WIPE COMPLETE\n\nAll chat data has been deleted.\nUser accounts preserved.');
+    } catch(e) {
+      alert('WIPE FAILED: ' + e.message);
+    }
+  })();
+}
+
+// ================================================
+// UTILS
+// ================================================
+function esc(str){
+  if(!str)return'';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Enter key on login
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('loginScreen').style.display!=='none'||!document.getElementById('loginScreen').classList.contains('hidden')){
+    if(e.key==='Enter')attemptLogin();
+  }
+});
+
+// ================================================
+// INIT: check if already logged in
+// ================================================
+window.addEventListener('DOMContentLoaded',async()=>{
+  const token=localStorage.getItem('_ds_admin_session');
+  const role=localStorage.getItem('_ds_admin_role');
+  if(token&&role){
+    const valid=await validateSession();
+    if(valid){
+      adminRole=role;
+      selectedRole=role;
+      document.getElementById('loginScreen').style.display='none';
+      startAdminApp();
+      return;
+    }
+  }
+  // Show login
+  renderKeypad();
+});
+
+// Sub admin perms on settings load
+document.querySelector('[data-section="settings"]').addEventListener('click',()=>{
+  loadSubAdminPerms();
+  loadActivityLog();
+  // Hide sub admin perm section for sub admins
+  if(adminRole!=='super'){
+    document.getElementById('subAdminPermSection').style.display='none';
+    document.getElementById('subAdminPermTitle').style.display='none';
+  }
+});
+
+// Refresh dashboard charts when navigating
+document.querySelector('[data-section="dashboard"]').addEventListener('click',()=>{
+  setTimeout(()=>{loadMsgBarChart();loadPeakChart();loadHeatMap();},100);
+});
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg) {
+        reg.addEventListener('updatefound', function() {
+          var nw = reg.installing;
+          nw.addEventListener('statechange', function() {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              var b = document.createElement('div');
+              b.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:8px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;letter-spacing:2px;font-size:0.8rem;';
+              b.textContent = '> ADMIN PANEL UPDATE AVAILABLE — CLICK TO RELOAD';
+              b.onclick = function() { window.location.reload(); };
+              document.body.prepend(b);
+            }
+          });
+        });
+      }).catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

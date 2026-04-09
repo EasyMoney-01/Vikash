@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive, nositelinkssearchbox">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DARK SHADOW — PROFILE</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --accent: #FF0000;
+  --accent-dim: #CC0000;
+  --accent-glow: rgba(255,0,0,0.3);
+  --bg: #000000;
+  --text: #FF0000;
+  --font-size: 1rem;
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: var(--font-size);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ===== MATRIX CANVAS ===== */
+#matrix-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.15;
+}
+
+/* ===== TOP BAR ===== */
+#top-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 50px;
+  background: #000;
+  border-bottom: 2px solid var(--accent);
+  box-shadow: 0 0 15px var(--accent-glow);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  z-index: 100;
+  gap: 10px;
+}
+
+#top-bar .back-btn {
+  background: none;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  padding: 4px 10px;
+  cursor: pointer;
+  text-shadow: 0 0 6px var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+  transition: all 0.2s;
+}
+#top-bar .back-btn:hover { background: var(--accent-glow); }
+
+#top-bar .title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-shadow: 0 0 10px var(--accent);
+  color: var(--accent);
+}
+
+/* ===== TABS ===== */
+#tab-bar {
+  position: fixed;
+  top: 50px; left: 0; right: 0;
+  height: 42px;
+  background: #000;
+  border-bottom: 1px solid var(--accent-dim);
+  display: flex;
+  z-index: 99;
+}
+
+.tab-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #660000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+  background: rgba(255,0,0,0.05);
+}
+.tab-btn:hover:not(.active) { color: var(--accent-dim); }
+
+/* ===== SCROLLABLE CONTENT ===== */
+#content-area {
+  position: fixed;
+  top: 92px;
+  left: 0; right: 0;
+  bottom: 56px;
+  overflow-y: auto;
+  z-index: 10;
+  padding: 14px 12px;
+}
+
+#content-area::-webkit-scrollbar { width: 4px; }
+#content-area::-webkit-scrollbar-track { background: #000; }
+#content-area::-webkit-scrollbar-thumb { background: var(--accent-dim); }
+
+/* ===== TAB PANELS ===== */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== BOTTOM NAV ===== */
+#bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 56px;
+  background: #000;
+  border-top: 2px solid var(--accent-dim);
+  display: flex;
+  z-index: 100;
+}
+
+.nav-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  color: #660000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.62rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: all 0.2s;
+}
+.nav-btn .nav-icon { font-size: 1.1rem; }
+.nav-btn.active, .nav-btn:hover { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
+.nav-btn.active .nav-icon { filter: drop-shadow(0 0 4px var(--accent)); }
+
+/* ===== SECTION CARDS ===== */
+.section-card {
+  border: 1px solid var(--accent-dim);
+  box-shadow: 0 0 8px var(--accent-glow);
+  padding: 14px;
+  margin-bottom: 14px;
+  background: rgba(20,0,0,0.6);
+  position: relative;
+  border-radius: 12px;
+  backdrop-filter: blur(5px);
+}
+
+.section-label {
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  color: var(--accent-dim);
+  margin-bottom: 10px;
+  border-bottom: 1px solid #330000;
+  padding-bottom: 6px;
+}
+
+/* ===== PROFILE PIC AREA ===== */
+.profile-pic-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.skull-frame-wrapper {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 10px;
+}
+
+.skull-frame-wrapper svg.frame-ring {
+  position: absolute;
+  top: 0; left: 0;
+  width: 140px; height: 140px;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
+.avatar-circle {
+  position: absolute;
+  top: 10px; left: 10px;
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #0a0000;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1;
+}
+
+.avatar-circle img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar-circle .default-skull {
+  width: 70px; height: 70px;
+}
+
+.upload-btn {
+  background: none;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  padding: 6px 16px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  text-shadow: 0 0 6px var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+  transition: all 0.2s;
+}
+.upload-btn:hover { background: var(--accent-glow); }
+
+/* ===== EDITABLE FIELDS ===== */
+.field-row {
+  margin-bottom: 12px;
+}
+.field-label {
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: #880000;
+  margin-bottom: 4px;
+}
+.field-value {
+  color: var(--accent);
+  font-size: 0.9rem;
+  word-break: break-all;
+}
+.edit-btn {
+  background: none;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent-dim);
+  font-family: 'Courier New', monospace;
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  cursor: pointer;
+  margin-left: 8px;
+  transition: all 0.2s;
+}
+.edit-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+
+.edit-input, .edit-textarea {
+  background: #0a0000;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  padding: 6px 8px;
+  width: 100%;
+  outline: none;
+  resize: none;
+  box-shadow: 0 0 6px var(--accent-glow);
+  transition: border-color 0.2s;
+}
+.edit-input:focus, .edit-textarea:focus { border-color: var(--accent); }
+
+.action-btn {
+  background: none;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  padding: 5px 12px;
+  cursor: pointer;
+  margin-top: 6px;
+  margin-right: 6px;
+  letter-spacing: 1px;
+  text-shadow: 0 0 5px var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+  transition: all 0.2s ease;
+  border-radius: 8px;
+}
+.action-btn:hover { background: var(--accent-glow); }
+.action-btn.cancel { border-color: #555; color: #888; text-shadow: none; box-shadow: none; }
+.action-btn.cancel:hover { background: rgba(255,255,255,0.05); }
+
+/* ===== STATUS BUTTONS ===== */
+.status-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.status-btn {
+  background: none;
+  border: 1px solid #440000;
+  color: #880000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+.status-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  background: rgba(255,0,0,0.08);
+}
+
+/* ===== TOGGLE SWITCH ===== */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #1a0000;
+}
+.toggle-label {
+  font-size: 0.78rem;
+  letter-spacing: 1.5px;
+  color: var(--accent-dim);
+}
+.toggle-switch {
+  position: relative;
+  width: 44px; height: 22px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.toggle-switch input { display: none; }
+.toggle-track {
+  position: absolute;
+  top: 0; left: 0;
+  width: 44px; height: 22px;
+  background: #220000;
+  border: 1px solid #440000;
+  border-radius: 11px;
+  transition: all 0.3s;
+}
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 14px; height: 14px;
+  background: #550000;
+  border-radius: 50%;
+  transition: all 0.3s;
+}
+.toggle-switch input:checked + .toggle-track { background: #440000; border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.toggle-switch input:checked + .toggle-track + .toggle-thumb, 
+.toggle-switch input:checked ~ .toggle-thumb { left: 25px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+/* ===== STATS CARD ===== */
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #1a0000;
+  font-size: 0.82rem;
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-value { color: var(--accent); font-weight: bold; }
+
+/* ===== PROFILE VIEWS ===== */
+.view-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid #1a0000;
+  font-size: 0.8rem;
+  color: #cc0000;
+}
+.view-entry:last-child { border-bottom: none; }
+
+/* ===== BLOCKED USERS ===== */
+.blocked-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #1a0000;
+  font-size: 0.82rem;
+}
+.blocked-row:last-child { border-bottom: none; }
+.unblock-btn {
+  background: none;
+  border: 1px solid #550000;
+  color: #990000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.unblock-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ===== CONTACTS ===== */
+.contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #1a0000;
+  font-size: 0.82rem;
+}
+.contact-row:last-child { border-bottom: none; }
+
+/* ===== LOGIN HISTORY ===== */
+.history-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid #1a0000;
+  font-size: 0.78rem;
+  color: #cc0000;
+  line-height: 1.5;
+}
+.history-entry:last-child { border-bottom: none; }
+
+/* ===== SETTINGS TAB ===== */
+.settings-group {
+  margin-bottom: 16px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #1a0000;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label {
+  font-size: 0.78rem;
+  letter-spacing: 1.5px;
+  color: var(--accent-dim);
+}
+.setting-control { display: flex; align-items: center; gap: 6px; }
+
+.sel-dropdown {
+  background: #0a0000;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  outline: none;
+  cursor: pointer;
+}
+.sel-dropdown option { background: #000; }
+
+.lang-btn, .size-btn {
+  background: none;
+  border: 1px solid #440000;
+  color: #880000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+.lang-btn.active, .size-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-shadow: 0 0 6px var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* ===== THEMES TAB ===== */
+.themes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.theme-card {
+  border: 1px solid #440000;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  background: #050000;
+  border-radius: 12px;
+}
+.theme-card:hover {
+  transform: translateY(-3px);
+}
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+.theme-preview {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+  border: 2px solid;
+}
+.theme-name {
+  font-size: 0.68rem;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+.theme-apply-btn {
+  background: none;
+  border: 1px solid #550000;
+  color: #990000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+  width: 100%;
+}
+.theme-apply-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+.active-badge {
+  position: absolute;
+  top: 5px; right: 5px;
+  background: var(--accent);
+  color: #000;
+  font-size: 0.55rem;
+  padding: 2px 5px;
+  letter-spacing: 1px;
+}
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  justify-content: center;
+}
+.color-picker-row input[type="color"] {
+  width: 32px; height: 24px;
+  border: 1px solid var(--accent-dim);
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ===== OVERLAYS ===== */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.95);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.overlay.hidden { display: none; }
+
+.overlay-box {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 30px var(--accent-glow);
+  padding: 24px;
+  background: #050000;
+  width: 90%;
+  max-width: 360px;
+  text-align: center;
+}
+.overlay-title {
+  font-size: 1rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-shadow: 0 0 10px var(--accent);
+  margin-bottom: 6px;
+}
+.overlay-sub {
+  font-size: 0.72rem;
+  color: #880000;
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+
+/* Lock Screen Keypad */
+.lock-display {
+  background: #0a0000;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  font-size: 1.4rem;
+  letter-spacing: 6px;
+  text-align: center;
+  padding: 10px;
+  margin-bottom: 14px;
+  min-height: 48px;
+}
+.keypad-tabs {
+  display: flex;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #330000;
+}
+.keypad-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  color: #660000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  padding: 6px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.keypad-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.key-btn {
+  background: #0a0000;
+  border: 1px solid #330000;
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  padding: 12px 0;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.key-btn:hover { border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); background: rgba(255,0,0,0.07); }
+.key-btn.del { color: #ff4444; }
+.key-btn.confirm { color: #00ff00; border-color: #006600; }
+.key-btn.confirm:hover { box-shadow: 0 0 6px rgba(0,255,0,0.3); }
+
+.lock-error {
+  color: #ff4444;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  min-height: 20px;
+  margin-bottom: 6px;
+}
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-8px); }
+  80% { transform: translateX(8px); }
+}
+.shake { animation: shake 0.5s ease; }
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal.hidden { display: none; }
+.modal-box {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow);
+  padding: 20px;
+  background: #050000;
+  width: 90%;
+  max-width: 340px;
+}
+.modal-title {
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+  margin-bottom: 14px;
+  text-align: center;
+}
+.modal-select {
+  background: #0a0000;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem;
+  padding: 6px;
+  width: 100%;
+  outline: none;
+  margin-bottom: 12px;
+}
+.modal-select option { background: #000; }
+.modal-input {
+  background: #0a0000;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem;
+  padding: 6px 8px;
+  width: 100%;
+  outline: none;
+  margin-bottom: 12px;
+}
+.modal-btns { display: flex; gap: 8px; justify-content: center; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: 70px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #0a0000;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 15px var(--accent-glow);
+  color: var(--accent);
+  font-family: 'Courier New', monospace;
+  font-size: 0.8rem;
+  padding: 8px 20px;
+  letter-spacing: 1px;
+  z-index: 999;
+  opacity: 0;
+  transition: all 0.35s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Connection terminated overlay */
+#terminated-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #000;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+}
+#terminated-overlay.show { display: flex; }
+.term-title {
+  font-size: 1.4rem;
+  letter-spacing: 5px;
+  color: var(--accent);
+  text-shadow: 0 0 20px var(--accent);
+  margin-bottom: 10px;
+}
+.term-sub { font-size: 0.8rem; color: #880000; letter-spacing: 2px; }
+
+/* Empty state */
+.empty-state {
+  color: #440000;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  padding: 10px 0;
+  text-align: center;
+}
+
+/* Report/add contact buttons */
+.danger-btn {
+  background: none;
+  border: 1px solid #880000;
+  color: #cc0000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  padding: 8px 16px;
+  cursor: pointer;
+  letter-spacing: 1.5px;
+  width: 100%;
+  margin-top: 4px;
+  transition: all 0.2s;
+}
+.danger-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+
+/* Backup btn */
+.backup-btn {
+  background: none;
+  border: 1px solid #440000;
+  color: #880000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  padding: 8px 16px;
+  cursor: pointer;
+  letter-spacing: 1.5px;
+  width: 100%;
+  margin-top: 4px;
+  transition: all 0.2s;
+}
+.backup-btn:hover:not(:disabled) { border-color: var(--accent-dim); color: var(--accent-dim); }
+.backup-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Char counter */
+.char-counter {
+  font-size: 0.65rem;
+  color: #550000;
+  text-align: right;
+  margin-top: 2px;
+}
+
+/* Battery saver: disable animations */
+body.battery-saver *, body.battery-saver *::before, body.battery-saver *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Page transition */
+body.page-transition #content-area {
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Responsive */
+@media (max-width: 400px) {
+  .themes-grid { grid-template-columns: 1fr; }
+  .top-bar .title { font-size: 0.8rem; }
+}
+
+/* No-select everywhere */
+* { -webkit-touch-callout: none; }
+
+/* Status indicator dot */
+.status-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.dot-online { background: #00ff00; box-shadow: 0 0 5px #00ff00; }
+.dot-offline { background: #555; }
+.dot-ghost { background: #888; }
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FF0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DARK SHADOW">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cellipse cx='50' cy='42' rx='30' ry='28' fill='%23FF0000'/%3E%3Cellipse cx='38' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Cellipse cx='62' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Crect x='32' y='65' width='36' height='16' rx='3' fill='%23FF0000'/%3E%3Crect x='38' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='48' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='58' y='65' width='5' height='16' fill='%23000'/%3E%3Cellipse cx='50' cy='55' rx='4' ry='5' fill='%23000'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Matrix Rain Canvas -->
+<canvas id="matrix-canvas"></canvas>
+
+<!-- Connection Terminated Overlay -->
+<div id="terminated-overlay">
+  <div class="term-title">CONNECTION TERMINATED</div>
+  <div class="term-sub">SESSION INVALIDATED — REDIRECTING...</div>
+</div>
+
+<!-- Profile Lock Overlay -->
+<div class="overlay" id="lock-overlay">
+  <div class="overlay-box">
+    <div class="overlay-title">PROFILE LOCKED</div>
+    <div class="overlay-sub">ENTER ACCESS CODE TO CONTINUE</div>
+    <div class="lock-display" id="lock-display">_ _ _ _</div>
+    <div class="lock-error" id="lock-error"></div>
+    <div class="keypad-tabs">
+      <button class="keypad-tab active" id="kp-tab-num" onclick="switchKeypadTab('num')">123</button>
+      <button class="keypad-tab" id="kp-tab-abc" onclick="switchKeypadTab('abc')">ABC</button>
+      <button class="keypad-tab" id="kp-tab-sym" onclick="switchKeypadTab('sym')">!@#</button>
+    </div>
+    <div class="keypad-grid" id="keypad-num-grid">
+      <button class="key-btn" onclick="keypadInput('1')">1</button>
+      <button class="key-btn" onclick="keypadInput('2')">2</button>
+      <button class="key-btn" onclick="keypadInput('3')">3</button>
+      <button class="key-btn" onclick="keypadInput('4')">4</button>
+      <button class="key-btn" onclick="keypadInput('5')">5</button>
+      <button class="key-btn" onclick="keypadInput('6')">6</button>
+      <button class="key-btn" onclick="keypadInput('7')">7</button>
+      <button class="key-btn" onclick="keypadInput('8')">8</button>
+      <button class="key-btn" onclick="keypadInput('9')">9</button>
+      <button class="key-btn del" onclick="keypadDel()">DEL</button>
+      <button class="key-btn" onclick="keypadInput('0')">0</button>
+      <button class="key-btn confirm" onclick="keypadConfirm()">&#10003;</button>
+    </div>
+    <div class="keypad-grid" id="keypad-abc-grid" style="display:none;grid-template-columns:repeat(7,1fr);gap:4px;">
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('A')">A</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('B')">B</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('C')">C</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('D')">D</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('E')">E</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('F')">F</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('G')">G</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('H')">H</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('I')">I</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('J')">J</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('K')">K</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('L')">L</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('M')">M</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('N')">N</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('O')">O</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('P')">P</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('Q')">Q</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('R')">R</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('S')">S</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('T')">T</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('U')">U</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('V')">V</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('W')">W</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('X')">X</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('Y')">Y</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('Z')">Z</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('a')">a</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('b')">b</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('c')">c</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('d')">d</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('e')">e</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('f')">f</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('g')">g</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('h')">h</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('i')">i</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('j')">j</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('k')">k</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('l')">l</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('m')">m</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('n')">n</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('o')">o</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('p')">p</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('q')">q</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('r')">r</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('s')">s</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('t')">t</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('u')">u</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('v')">v</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('w')">w</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('x')">x</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('y')">y</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="keypadInput('z')">z</button>
+      <button class="key-btn del" style="padding:8px 0;font-size:0.7rem;" onclick="keypadDel()">DEL</button>
+      <button class="key-btn confirm" style="padding:8px 0;" onclick="keypadConfirm()">&#10003;</button>
+    </div>
+    <!-- Symbols tab for lock -->
+    <div class="keypad-grid" id="keypad-sym-grid" style="display:none;grid-template-columns:repeat(6,1fr);gap:4px;">
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('@')">@</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('#')">#</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('!')">!</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('$')">$</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('%')">%</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('&')">&amp;</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('*')">*</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('-')">-</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('_')">_</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('+')">+</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('=')">+</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="keypadInput('?')">?</button>
+      <button class="key-btn del" style="padding:10px 0;font-size:0.7rem;grid-column:span 2;" onclick="keypadDel()">DEL</button>
+      <button class="key-btn confirm" style="padding:10px 0;grid-column:span 2;" onclick="keypadConfirm()">&#10003;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Set Lock Password Modal -->
+<div class="modal hidden" id="set-lock-modal">
+  <div class="modal-box">
+    <div class="modal-title">SET PROFILE PASSWORD</div>
+    <div style="margin-bottom:10px;font-size:0.72rem;color:#880000;letter-spacing:1px;">Enter new access code (numeric or alpha)</div>
+    <div class="keypad-tabs">
+      <button class="keypad-tab active" id="sl-tab-num" onclick="switchSetLockTab('num')">123</button>
+      <button class="keypad-tab" id="sl-tab-abc" onclick="switchSetLockTab('abc')">ABC</button>
+      <button class="keypad-tab" id="sl-tab-sym" onclick="switchSetLockTab('sym')">!@#</button>
+    </div>
+    <div class="lock-display" id="set-lock-display">_ _ _ _</div>
+    <div class="keypad-grid" id="sl-num-grid">
+      <button class="key-btn" onclick="setLockInput('1')">1</button>
+      <button class="key-btn" onclick="setLockInput('2')">2</button>
+      <button class="key-btn" onclick="setLockInput('3')">3</button>
+      <button class="key-btn" onclick="setLockInput('4')">4</button>
+      <button class="key-btn" onclick="setLockInput('5')">5</button>
+      <button class="key-btn" onclick="setLockInput('6')">6</button>
+      <button class="key-btn" onclick="setLockInput('7')">7</button>
+      <button class="key-btn" onclick="setLockInput('8')">8</button>
+      <button class="key-btn" onclick="setLockInput('9')">9</button>
+      <button class="key-btn del" onclick="setLockDel()">DEL</button>
+      <button class="key-btn" onclick="setLockInput('0')">0</button>
+      <button class="key-btn confirm" onclick="setLockConfirm()">&#10003;</button>
+    </div>
+    <div class="keypad-grid" id="sl-abc-grid" style="display:none;grid-template-columns:repeat(7,1fr);gap:4px;">
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('A')">A</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('B')">B</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('C')">C</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('D')">D</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('E')">E</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('F')">F</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('G')">G</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('H')">H</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('I')">I</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('J')">J</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('K')">K</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('L')">L</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('M')">M</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('N')">N</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('O')">O</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('P')">P</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('Q')">Q</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('R')">R</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('S')">S</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('T')">T</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('U')">U</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('V')">V</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('W')">W</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('X')">X</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('Y')">Y</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('Z')">Z</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('a')">a</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('b')">b</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('c')">c</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('d')">d</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('e')">e</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('f')">f</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('g')">g</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('h')">h</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('i')">i</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('j')">j</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('k')">k</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('l')">l</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('m')">m</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('n')">n</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('o')">o</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('p')">p</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('q')">q</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('r')">r</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('s')">s</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('t')">t</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('u')">u</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('v')">v</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('w')">w</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('x')">x</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('y')">y</button>
+      <button class="key-btn" style="padding:8px 0;font-size:0.8rem;" onclick="setLockInput('z')">z</button>
+      <button class="key-btn del" style="padding:8px 0;font-size:0.7rem;" onclick="setLockDel()">DEL</button>
+      <button class="key-btn confirm" style="padding:8px 0;" onclick="setLockConfirm()">&#10003;</button>
+    </div>
+    <div class="keypad-grid" id="sl-sym-grid" style="display:none;grid-template-columns:repeat(6,1fr);gap:4px;">
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('@')">@</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('#')">#</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('!')">!</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('$')">$</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('%')">%</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('&')">&amp;</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('*')">*</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('-')">-</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('_')">_</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('+')">+</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('=')">+</button>
+      <button class="key-btn" style="padding:10px 0;" onclick="setLockInput('?')">?</button>
+      <button class="key-btn del" style="padding:10px 0;font-size:0.7rem;grid-column:span 2;" onclick="setLockDel()">DEL</button>
+      <button class="key-btn confirm" style="padding:10px 0;grid-column:span 2;" onclick="setLockConfirm()">&#10003;</button>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;">
+      <button class="action-btn cancel" onclick="cancelSetLock()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal hidden" id="report-modal">
+  <div class="modal-box">
+    <div class="modal-title">REPORT USER</div>
+    <select class="modal-select" id="report-reason">
+      <option value="Spam">Spam</option>
+      <option value="Harassment">Harassment</option>
+      <option value="Fake Account">Fake Account</option>
+      <option value="Other">Other</option>
+    </select>
+    <div class="modal-btns">
+      <button class="action-btn" onclick="submitReport()">SUBMIT REPORT</button>
+      <button class="action-btn cancel" onclick="closeModal('report-modal')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Contact Modal -->
+<div class="modal hidden" id="add-contact-modal">
+  <div class="modal-box">
+    <div class="modal-title">ADD CONTACT</div>
+    <input class="modal-input" id="add-contact-input" type="text" placeholder="Enter contact name..." maxlength="30">
+    <div class="modal-btns">
+      <button class="action-btn" onclick="submitAddContact()">ADD</button>
+      <button class="action-btn cancel" onclick="closeModal('add-contact-modal')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- TOP BAR -->
+<div id="top-bar">
+  <button class="back-btn" onclick="goHome()">&#8592;</button>
+  <div class="title" id="top-title">PROFILE &amp; SETTINGS</div>
+</div>
+
+<!-- TAB BAR -->
+<div id="tab-bar">
+  <button class="tab-btn active" id="tab-profile" onclick="switchTab('profile')">PROFILE</button>
+  <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">SETTINGS</button>
+  <button class="tab-btn" id="tab-themes" onclick="switchTab('themes')">THEMES</button>
+</div>
+
+<!-- SCROLLABLE CONTENT AREA -->
+<div id="content-area">
+
+  <!-- ======== PROFILE TAB ======== -->
+  <div class="tab-panel active" id="panel-profile">
+
+    <!-- Profile Picture -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-profile">PROFILE</div>
+      <div class="profile-pic-container">
+        <div class="skull-frame-wrapper">
+          <!-- Skull Ring SVG Frame -->
+          <svg class="frame-ring" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="70" cy="70" r="66" fill="none" stroke="#FF0000" stroke-width="3" stroke-dasharray="6 4"/>
+            <!-- North Skull -->
+            <g transform="translate(70,4) scale(0.55)" fill="#FF0000">
+              <path d="M0-12c-7,0-12,5-12,11c0,4,2,7,5,9v4h14v-4c3-2,5-5,5-9C12-7,7-12,0-12z"/>
+              <rect x="-5" y="12" width="4" height="4" rx="1"/>
+              <rect x="1" y="12" width="4" height="4" rx="1"/>
+              <ellipse cx="-3" cy="4" rx="3" ry="3.5"/>
+              <ellipse cx="3" cy="4" rx="3" ry="3.5"/>
+            </g>
+            <!-- South Skull -->
+            <g transform="translate(70,136) scale(0.55)" fill="#FF0000">
+              <path d="M0-12c-7,0-12,5-12,11c0,4,2,7,5,9v4h14v-4c3-2,5-5,5-9C12-7,7-12,0-12z"/>
+              <rect x="-5" y="12" width="4" height="4" rx="1"/>
+              <rect x="1" y="12" width="4" height="4" rx="1"/>
+              <ellipse cx="-3" cy="4" rx="3" ry="3.5"/>
+              <ellipse cx="3" cy="4" rx="3" ry="3.5"/>
+            </g>
+            <!-- West Skull -->
+            <g transform="translate(4,70) scale(0.55)" fill="#FF0000">
+              <path d="M0-12c-7,0-12,5-12,11c0,4,2,7,5,9v4h14v-4c3-2,5-5,5-9C12-7,7-12,0-12z"/>
+              <rect x="-5" y="12" width="4" height="4" rx="1"/>
+              <rect x="1" y="12" width="4" height="4" rx="1"/>
+              <ellipse cx="-3" cy="4" rx="3" ry="3.5"/>
+              <ellipse cx="3" cy="4" rx="3" ry="3.5"/>
+            </g>
+            <!-- East Skull -->
+            <g transform="translate(136,70) scale(0.55)" fill="#FF0000">
+              <path d="M0-12c-7,0-12,5-12,11c0,4,2,7,5,9v4h14v-4c3-2,5-5,5-9C12-7,7-12,0-12z"/>
+              <rect x="-5" y="12" width="4" height="4" rx="1"/>
+              <rect x="1" y="12" width="4" height="4" rx="1"/>
+              <ellipse cx="-3" cy="4" rx="3" ry="3.5"/>
+              <ellipse cx="3" cy="4" rx="3" ry="3.5"/>
+            </g>
+          </svg>
+          <!-- Avatar Circle -->
+          <div class="avatar-circle" id="avatar-circle">
+            <svg class="default-skull" id="default-skull-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <path d="M50 10 C28,10 15,27 15,45 C15,60 22,71 35,76 L35,88 L65,88 L65,76 C78,71 85,60 85,45 C85,27 72,10 50,10Z" fill="#CC0000" opacity="0.9"/>
+              <rect x="33" y="78" width="12" height="10" rx="2" fill="#880000"/>
+              <rect x="55" y="78" width="12" height="10" rx="2" fill="#880000"/>
+              <ellipse cx="36" cy="46" rx="10" ry="12" fill="#000"/>
+              <ellipse cx="64" cy="46" rx="10" ry="12" fill="#000"/>
+              <ellipse cx="36" cy="46" rx="5" ry="6" fill="#FF0000" opacity="0.5"/>
+              <ellipse cx="64" cy="46" rx="5" ry="6" fill="#FF0000" opacity="0.5"/>
+              <path d="M42 68 L50 62 L58 68" stroke="#880000" stroke-width="2" fill="none"/>
+            </svg>
+            <img id="avatar-img" src="" alt="" style="display:none; width:100%; height:100%; object-fit:cover; border-radius:50%;">
+          </div>
+        </div>
+        <label for="avatar-file" class="upload-btn" id="upload-photo-btn" style="cursor:pointer;display:inline-block;">[ UPLOAD PHOTO ]</label>
+        <input type="file" id="avatar-file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="handleAvatarUpload(this)">
+      </div>
+    </div>
+
+    <!-- Username -->
+    <div class="section-card">
+      <div class="field-row">
+        <div class="field-label" id="lbl-username">USERNAME</div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span class="field-value" id="username-display">---</span>
+          <button class="edit-btn" onclick="toggleUsernameEdit()" id="username-edit-btn">[ &#9998; EDIT ]</button>
+        </div>
+        <div id="username-edit-area" style="display:none;margin-top:8px;">
+          <input class="edit-input" id="username-input" type="text" maxlength="20" placeholder="Max 20 chars...">
+          <div class="char-counter"><span id="username-count">0</span>/20</div>
+          <button class="action-btn" onclick="saveUsername()">SAVE</button>
+          <button class="action-btn cancel" onclick="cancelUsernameEdit()">CANCEL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bio -->
+    <div class="section-card">
+      <div class="field-row">
+        <div class="field-label" id="lbl-bio">BIO</div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span class="field-value" id="bio-display">---</span>
+          <button class="edit-btn" onclick="toggleBioEdit()" id="bio-edit-btn">[ &#9998; EDIT ]</button>
+        </div>
+        <div id="bio-edit-area" style="display:none;margin-top:8px;">
+          <textarea class="edit-textarea" id="bio-input" maxlength="150" rows="3" placeholder="Max 150 chars..."></textarea>
+          <div class="char-counter"><span id="bio-count">0</span>/150</div>
+          <button class="action-btn" onclick="saveBio()">SAVE</button>
+          <button class="action-btn cancel" onclick="cancelBioEdit()">CANCEL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-status">STATUS</div>
+      <div class="status-buttons">
+        <button class="status-btn" id="status-online" onclick="setStatus('online')">
+          <span class="status-dot dot-online"></span>ONLINE
+        </button>
+        <button class="status-btn" id="status-offline" onclick="setStatus('offline')">
+          <span class="status-dot dot-offline"></span>OFFLINE
+        </button>
+        <button class="status-btn" id="status-ghost" onclick="setStatus('ghost')">
+          <span class="status-dot dot-ghost"></span>GHOST
+        </button>
+      </div>
+    </div>
+
+    <!-- Custom Status Message -->
+    <div class="section-card">
+      <div class="field-row">
+        <div class="field-label" id="lbl-statusMsg">STATUS MESSAGE</div>
+        <input class="edit-input" id="status-message-input" type="text" maxlength="60" placeholder="In the shadows..." style="margin-bottom:6px;">
+        <div class="char-counter"><span id="status-msg-count">0</span>/60</div>
+        <button class="action-btn" onclick="saveStatusMessage()">SAVE</button>
+      </div>
+    </div>
+
+    <!-- Toggles: Hide Last Seen, Activity Status -->
+    <div class="section-card">
+      <div class="toggle-row">
+        <span class="toggle-label" id="lbl-hideLastSeen">HIDE LAST SEEN</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-hide-lastseen" onchange="saveToggle('hideLastSeen', this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-activityStatus">SHOW ACTIVITY TO OTHERS</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-activity" onchange="saveToggle('activityVisible', this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Statistics Card -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-statistics">STATISTICS</div>
+      <div class="stat-row">
+        <span id="lbl-msgSent">Messages Sent</span>
+        <span class="stat-value" id="stat-msg-sent">0</span>
+      </div>
+      <div class="stat-row">
+        <span id="lbl-msgRecv">Messages Received</span>
+        <span class="stat-value" id="stat-msg-recv">0</span>
+      </div>
+      <div class="stat-row">
+        <span id="lbl-callsMade">Calls Made</span>
+        <span class="stat-value" id="stat-calls-made">0</span>
+      </div>
+    </div>
+
+    <!-- Profile Views -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-profileViews">PROFILE VIEWS</div>
+      <div id="profile-views-list"><div class="empty-state">No views recorded</div></div>
+    </div>
+
+    <!-- Profile Lock Setting -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-lockProfile">LOCK PROFILE WITH PASSWORD</div>
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label">ENABLE LOCK</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-profile-lock" onchange="handleProfileLockToggle(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Blocked Users -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-blockedUsers">BLOCKED USERS</div>
+      <div id="blocked-users-list"><div class="empty-state">No blocked users</div></div>
+    </div>
+
+    <!-- Report User -->
+    <div class="section-card">
+      <button class="danger-btn" onclick="openModal('report-modal')">&#9888; REPORT USER</button>
+    </div>
+
+    <!-- Contacts -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-contacts">CONTACTS</div>
+      <div id="contacts-list"><div class="empty-state">No contacts added</div></div>
+      <button class="action-btn" style="margin-top:10px;" onclick="openModal('add-contact-modal')">+ ADD CONTACT</button>
+    </div>
+
+    <!-- Login History -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-loginHistory">LOGIN HISTORY</div>
+      <div id="login-history-list"><div class="empty-state">No login history</div></div>
+    </div>
+
+  </div><!-- /panel-profile -->
+
+  <!-- ======== SETTINGS TAB ======== -->
+  <div class="tab-panel" id="panel-settings">
+
+    <!-- Language -->
+    <div class="section-card">
+      <div class="setting-row">
+        <span class="setting-label" id="lbl-language">LANGUAGE</span>
+        <div class="setting-control">
+          <button class="lang-btn active" id="lang-en" onclick="setLanguage('en')">EN</button>
+          <button class="lang-btn" id="lang-hi" onclick="setLanguage('hi')">HI</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Do Not Disturb -->
+    <div class="section-card">
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-dnd">DO NOT DISTURB</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-dnd" onchange="saveSetting('dnd', this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Session Timeout -->
+    <div class="section-card">
+      <div class="setting-row">
+        <span class="setting-label" id="lbl-sessionTimeout">SESSION TIMEOUT</span>
+        <div class="setting-control">
+          <select class="sel-dropdown" id="sel-session-timeout" onchange="saveSetting('sessionTimeout', this.value)">
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="30">30 min</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Idle Lock Timer -->
+    <div class="section-card">
+      <div class="setting-row">
+        <span class="setting-label" id="lbl-idleLock">IDLE LOCK TIMER</span>
+        <div class="setting-control">
+          <select class="sel-dropdown" id="sel-idle-lock" onchange="saveIdleLock(this.value)">
+            <option value="1">1 min</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="0">Disabled</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Font Size -->
+    <div class="section-card">
+      <div class="setting-row">
+        <span class="setting-label" id="lbl-fontSize">FONT SIZE</span>
+        <div class="setting-control">
+          <button class="size-btn" id="size-s" onclick="setFontSize('s')">S</button>
+          <button class="size-btn active" id="size-m" onclick="setFontSize('m')">M</button>
+          <button class="size-btn" id="size-l" onclick="setFontSize('l')">L</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skull Cursor -->
+    <div class="section-card">
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-skullCursor">SKULL CURSOR (DESKTOP)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-skull-cursor" onchange="setSkullCursor(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Particle Effects -->
+    <div class="section-card">
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-particles">PARTICLE EFFECTS</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-particles" onchange="setParticles(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Page Transitions -->
+    <div class="section-card">
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-transitions">PAGE TRANSITIONS</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-transitions" onchange="setTransitions(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Battery Saver -->
+    <div class="section-card">
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label" id="lbl-battery">BATTERY SAVER MODE</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-battery" onchange="setBatterySaver(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Chat Wallpaper -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-wallpaper">CHAT WALLPAPER</div>
+      <label for="wallpaper-file" class="action-btn" style="cursor:pointer;display:inline-block;">UPLOAD IMAGE</label>
+      <button class="action-btn cancel" onclick="clearWallpaper()">CLEAR</button>
+      <input type="file" id="wallpaper-file" accept="image/*" style="display:none" onchange="uploadWallpaper(this)">
+      <div id="wallpaper-status" style="font-size:0.72rem;color:#660000;margin-top:6px;letter-spacing:1px;"></div>
+    </div>
+
+    <!-- Backup Request -->
+    <div class="section-card">
+      <div class="section-label" id="lbl-backup">REQUEST BACKUP</div>
+      <button class="backup-btn" id="backup-btn" onclick="requestBackup()">[ REQUEST BACKUP ]</button>
+      <div id="backup-status" style="font-size:0.72rem;color:#880000;margin-top:6px;letter-spacing:1px;"></div>
+    </div>
+
+  </div><!-- /panel-settings -->
+
+  <!-- ======== THEMES TAB ======== -->
+  <div class="tab-panel" id="panel-themes">
+
+    <div class="section-card">
+      <div class="section-label">SELECT THEME</div>
+      <div class="themes-grid">
+
+        <!-- RED DARK -->
+        <div class="theme-card" id="theme-card-red" onclick="applyTheme('red')">
+          <div class="theme-preview" style="background:#000;border-color:#FF0000;color:#FF0000;text-shadow:0 0 8px #FF0000;">Aa</div>
+          <div class="theme-name" style="color:#FF0000;">RED DARK</div>
+          <button class="theme-apply-btn" onclick="event.stopPropagation();applyTheme('red')">APPLY</button>
+        </div>
+
+        <!-- PURPLE CYBER -->
+        <div class="theme-card" id="theme-card-purple" onclick="applyTheme('purple')">
+          <div class="theme-preview" style="background:#000;border-color:#9B59B6;color:#9B59B6;text-shadow:0 0 8px #9B59B6;">Aa</div>
+          <div class="theme-name" style="color:#9B59B6;">PURPLE CYBER</div>
+          <button class="theme-apply-btn" onclick="event.stopPropagation();applyTheme('purple')">APPLY</button>
+        </div>
+
+        <!-- GREEN MATRIX -->
+        <div class="theme-card" id="theme-card-green" onclick="applyTheme('green')">
+          <div class="theme-preview" style="background:#000;border-color:#00FF41;color:#00FF41;text-shadow:0 0 8px #00FF41;">Aa</div>
+          <div class="theme-name" style="color:#00FF41;">GREEN MATRIX</div>
+          <button class="theme-apply-btn" onclick="event.stopPropagation();applyTheme('green')">APPLY</button>
+        </div>
+
+        <!-- BLUE NEON -->
+        <div class="theme-card" id="theme-card-blue" onclick="applyTheme('blue')">
+          <div class="theme-preview" style="background:#000;border-color:#00BFFF;color:#00BFFF;text-shadow:0 0 8px #00BFFF;">Aa</div>
+          <div class="theme-name" style="color:#00BFFF;">BLUE NEON</div>
+          <button class="theme-apply-btn" onclick="event.stopPropagation();applyTheme('blue')">APPLY</button>
+        </div>
+
+        <!-- CUSTOM (full width) -->
+        <div class="theme-card" id="theme-card-custom" onclick="applyTheme('custom')" style="grid-column:1/-1;">
+          <div class="theme-preview" id="custom-preview" style="background:#000;border-color:#FF0000;color:#FF0000;">Aa</div>
+          <div class="theme-name">CUSTOM</div>
+          <div class="color-picker-row">
+            <input type="color" id="custom-color-picker" value="#FF0000" onchange="updateCustomPreview(this.value)" onclick="event.stopPropagation()">
+            <span style="font-size:0.7rem;color:#880000;">Pick color</span>
+          </div>
+          <button class="theme-apply-btn" style="margin-top:8px;" onclick="event.stopPropagation();applyTheme('custom')">APPLY</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Extra Toggles in Themes -->
+    <div class="section-card">
+      <div class="section-label">VISUAL OPTIONS</div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">PARTICLE EFFECTS</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-particles-theme" onchange="setParticles(this.checked); document.getElementById('toggle-particles').checked=this.checked;">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">SKULL CURSOR (DESKTOP)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-skull-cursor-theme" onchange="setSkullCursor(this.checked); document.getElementById('toggle-skull-cursor').checked=this.checked;">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">PAGE TRANSITIONS</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-transitions-theme" onchange="setTransitions(this.checked); document.getElementById('toggle-transitions').checked=this.checked;">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">BATTERY SAVER MODE</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-battery-theme" onchange="setBatterySaver(this.checked); document.getElementById('toggle-battery').checked=this.checked;">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <div class="toggle-row" style="border-bottom:none;margin-bottom:0;">
+        <span class="toggle-label">DARK MODE AUTO DETECT</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-dark-auto" onchange="setDarkAutoDetect(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+  </div><!-- /panel-themes -->
+
+</div><!-- /content-area -->
+
+<!-- BOTTOM NAV -->
+<div id="bottom-nav">
+  <button class="nav-btn" onclick="navigate('home.html')">
+    <span class="nav-icon">&#127968;</span>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" onclick="navigate('chat.html')">
+    <span class="nav-icon">&#128172;</span>
+    <span>Chat</span>
+  </button>
+  <button class="nav-btn" onclick="navigate('feed.html')">
+    <span class="nav-icon">📸</span>
+    <span>Feed</span>
+  </button>
+  <button class="nav-btn" onclick="navigate('files.html')">
+    <span class="nav-icon">&#128193;</span>
+    <span>Files</span>
+  </button>
+  <button class="nav-btn active">
+    <span class="nav-icon">&#128100;</span>
+    <span>Profile</span>
+  </button>
+</div>
+
+<script>
+/* ============================================================
+   DARK SHADOW — PROFILE.HTML — FULL JS
+   ============================================================ */
+
+// ===== SECURITY MEASURES =====
+(function() {
+  // HTTPS redirect
+  if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    location.replace('https:' + location.href.substring(5));
+  }
+
+  // Right-click disable
+  document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; });
+
+  // F12 / DevTools key blocks
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
+        (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+
+  // DevTools size detection
+  var devtools = { open: false };
+  var threshold = 160;
+  setInterval(function() {
+    if (window.outerWidth - window.innerWidth > threshold || window.outerHeight - window.innerHeight > threshold) {
+      if (!devtools.open) {
+        devtools.open = true;
+        document.body.innerHTML = '<div style="background:#000;color:#FF0000;font-family:Courier New;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;font-size:1.2rem;letter-spacing:3px;">ACCESS DENIED</div>';
+      }
+    } else {
+      devtools.open = false;
+    }
+  }, 1000);
+
+  // console.clear every second + debugger trap
+  setInterval(function() {
+    console.clear();
+  }, 1000);
+
+  setInterval(function() {
+    (function() { /* debugger trap */ })['constructor']('debugger')();
+  }, 2000);
+})();
+
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
+  authDomain: "social-media-d6560.firebaseapp.com",
+  databaseURL: "https://social-media-d6560-default-rtdb.firebaseio.com",
+  projectId: "social-media-d6560",
+  storageBucket: "social-media-d6560.firebasestorage.app",
+  messagingSenderId: "1087459690036",
+  appId: "1:1087459690036:web:2619a9f8b48e05d561ec61"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const storage = firebase.storage();
+
+// Load saved theme from localStorage
+(function loadSavedTheme() {
+  try {
+    var saved = localStorage.getItem('_ds_theme');
+    if (saved) {
+      var t = JSON.parse(saved);
+      if (t && t.accent) {
+        document.documentElement.style.setProperty('--accent', t.accent);
+        document.documentElement.style.setProperty('--accent-dim', t.dim || t.accent);
+        document.documentElement.style.setProperty('--accent-glow', t.glow || 'rgba(255,0,0,0.3)');
+        document.documentElement.style.setProperty('--text', t.accent);
+      }
+    }
+  } catch(e) {}
+})();
+
+// ===== SESSION & USER =====
+const urlParams = new URLSearchParams(window.location.search);
+const sessionToken = urlParams.get('session');
+const uid = localStorage.getItem('_ds_uid') || 'owner';
+
+// Check profile lock from localStorage immediately (before Firebase)
+if (localStorage.getItem('_ds_profile_locked_' + (localStorage.getItem('_ds_uid') || 'owner')) === 'true') {
+  document.addEventListener('DOMContentLoaded', function() {
+    var overlay = document.getElementById('lock-overlay');
+    if (overlay) overlay.classList.remove('hidden');
+  });
+}
+
+// file:// protocol pe localStorage se session allow karo
+const _hasStoredSession = localStorage.getItem('_ds_session') || localStorage.getItem('_ds_tok');
+if (!sessionToken && !_hasStoredSession) {
+  window.location.replace('index.html');
+}
+
+// Session watcher
+let sessionRef = null;
+function startSessionWatcher() {
+  if (!sessionToken || !uid) return;
+  sessionRef = db.ref('/sessions/' + uid);
+  sessionRef.on('value', function(snap) {
+    const val = snap.val();
+    if (val && val.token && val.token !== sessionToken) {
+      showTerminated();
+    }
+  });
+}
+
+function showTerminated() {
+  document.getElementById('terminated-overlay').classList.add('show');
+  setTimeout(function() {
+    window.location.replace('index.html');
+  }, 2500);
+}
+
+// ===== i18n =====
+const i18n = {
+  en: {
+    profile: 'PROFILE', settings: 'SETTINGS', themes: 'THEMES',
+    uploadPhoto: 'UPLOAD PHOTO', username: 'USERNAME', bio: 'BIO',
+    status: 'STATUS', online: 'ONLINE', offline: 'OFFLINE', ghost: 'GHOST',
+    statusMsg: 'STATUS MESSAGE', hideLastSeen: 'HIDE LAST SEEN',
+    activityStatus: 'SHOW ACTIVITY TO OTHERS', statistics: 'STATISTICS',
+    msgSent: 'Messages Sent', msgRecv: 'Messages Received', callsMade: 'Calls Made',
+    profileViews: 'PROFILE VIEWS', lockProfile: 'LOCK PROFILE WITH PASSWORD',
+    blockedUsers: 'BLOCKED USERS', reportUser: 'REPORT USER',
+    contacts: 'CONTACTS', loginHistory: 'LOGIN HISTORY',
+    language: 'LANGUAGE', dnd: 'DO NOT DISTURB', sessionTimeout: 'SESSION TIMEOUT',
+    idleLock: 'IDLE LOCK TIMER', fontSize: 'FONT SIZE', skullCursor: 'SKULL CURSOR',
+    particles: 'PARTICLE EFFECTS', transitions: 'PAGE TRANSITIONS',
+    battery: 'BATTERY SAVER MODE', wallpaper: 'CHAT WALLPAPER', backup: 'REQUEST BACKUP',
+    save: 'SAVE', edit: 'EDIT', cancel: 'CANCEL', apply: 'APPLY', unblock: 'UNBLOCK'
+  },
+  hi: {
+    profile: 'प्रोफ़ाइल', settings: 'सेटिंग्स', themes: 'थीम',
+    uploadPhoto: 'फ़ोटो अपलोड', username: 'यूज़रनेम', bio: 'बायो',
+    status: 'स्थिति', online: 'ऑनलाइन', offline: 'ऑफलाइन', ghost: 'अदृश्य',
+    statusMsg: 'स्टेटस मैसेज', hideLastSeen: 'लास्ट सीन छुपाएं',
+    activityStatus: 'एक्टिविटी दिखाएं', statistics: 'आंकड़े',
+    msgSent: 'भेजे गए मैसेज', msgRecv: 'मिले मैसेज', callsMade: 'की गई कॉल',
+    profileViews: 'प्रोफ़ाइल व्यूज़', lockProfile: 'पासवर्ड से प्रोफ़ाइल लॉक',
+    blockedUsers: 'ब्लॉक्ड यूज़र', reportUser: 'रिपोर्ट करें',
+    contacts: 'संपर्क', loginHistory: 'लॉगिन इतिहास',
+    language: 'भाषा', dnd: 'परेशान न करें', sessionTimeout: 'सेशन टाइमआउट',
+    idleLock: 'आइडल लॉक', fontSize: 'फ़ॉन्ट साइज़', skullCursor: 'स्कल कर्सर',
+    particles: 'पार्टिकल इफ़ेक्ट', transitions: 'पेज ट्रांज़िशन',
+    battery: 'बैटरी सेवर', wallpaper: 'चैट वॉलपेपर', backup: 'बैकअप अनुरोध',
+    save: 'सेव', edit: 'संपादित', cancel: 'रद्द', apply: 'लागू', unblock: 'अनब्लॉक'
+  }
+};
+
+let currentLang = localStorage.getItem('_ds_lang') || 'en';
+
+function t(key) {
+  return (i18n[currentLang] && i18n[currentLang][key]) || (i18n.en[key] || key);
+}
+
+function applyLanguage() {
+  // Tab labels
+  document.getElementById('tab-profile').textContent = t('profile');
+  document.getElementById('tab-settings').textContent = t('settings');
+  document.getElementById('tab-themes').textContent = t('themes');
+  // Profile labels
+  setTextSafe('lbl-profile', t('profile'));
+  setTextSafe('lbl-username', t('username'));
+  setTextSafe('lbl-bio', t('bio'));
+  setTextSafe('lbl-status', t('status'));
+  setTextSafe('lbl-statusMsg', t('statusMsg'));
+  setTextSafe('lbl-hideLastSeen', t('hideLastSeen'));
+  setTextSafe('lbl-activityStatus', t('activityStatus'));
+  setTextSafe('lbl-statistics', t('statistics'));
+  setTextSafe('lbl-msgSent', t('msgSent'));
+  setTextSafe('lbl-msgRecv', t('msgRecv'));
+  setTextSafe('lbl-callsMade', t('callsMade'));
+  setTextSafe('lbl-profileViews', t('profileViews'));
+  setTextSafe('lbl-lockProfile', t('lockProfile'));
+  setTextSafe('lbl-blockedUsers', t('blockedUsers'));
+  setTextSafe('lbl-contacts', t('contacts'));
+  setTextSafe('lbl-loginHistory', t('loginHistory'));
+  setTextSafe('lbl-language', t('language'));
+  setTextSafe('lbl-dnd', t('dnd'));
+  setTextSafe('lbl-sessionTimeout', t('sessionTimeout'));
+  setTextSafe('lbl-idleLock', t('idleLock'));
+  setTextSafe('lbl-fontSize', t('fontSize'));
+  setTextSafe('lbl-skullCursor', t('skullCursor'));
+  setTextSafe('lbl-particles', t('particles'));
+  setTextSafe('lbl-transitions', t('transitions'));
+  setTextSafe('lbl-battery', t('battery'));
+  setTextSafe('lbl-wallpaper', t('wallpaper'));
+  setTextSafe('lbl-backup', t('backup'));
+  // Status buttons
+  document.getElementById('status-online').innerHTML = '<span class="status-dot dot-online"></span>' + t('online');
+  document.getElementById('status-offline').innerHTML = '<span class="status-dot dot-offline"></span>' + t('offline');
+  document.getElementById('status-ghost').innerHTML = '<span class="status-dot dot-ghost"></span>' + t('ghost');
+  // Upload btn
+  document.getElementById('upload-photo-btn').textContent = '[ ' + t('uploadPhoto') + ' ]';
+}
+
+function setTextSafe(id, text) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+// ===== LANGUAGE =====
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('_ds_lang', lang);
+  document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+  document.getElementById('lang-hi').classList.toggle('active', lang === 'hi');
+  applyLanguage();
+  if (uid) {
+    db.ref('/settings/' + uid + '/language').set(lang);
+  }
+}
+
+// ===== MATRIX RAIN =====
+var matrixRunning = true;
+var matrixCanvas = document.getElementById('matrix-canvas');
+var ctx = matrixCanvas.getContext('2d');
+var columns = 0, drops = [];
+
+function resizeMatrix() {
+  matrixCanvas.width = window.innerWidth;
+  matrixCanvas.height = window.innerHeight;
+  columns = Math.floor(matrixCanvas.width / 16);
+  drops = [];
+  for (var i = 0; i < columns; i++) {
+    drops[i] = Math.floor(Math.random() * matrixCanvas.height / 16);
+  }
+}
+
+function drawMatrix() {
+  if (!matrixRunning) {
+    ctx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+    return;
+  }
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+  ctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+  ctx.fillStyle = '#FF0000';
+  ctx.font = '14px Courier New';
+  var chars = '01';
+  for (var i = 0; i < drops.length; i++) {
+    var c = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(c, i * 16, drops[i] * 16);
+    if (drops[i] * 16 > matrixCanvas.height && Math.random() > 0.975) {
+      drops[i] = 0;
+    }
+    drops[i]++;
+  }
+}
+
+resizeMatrix();
+window.addEventListener('resize', resizeMatrix);
+setInterval(drawMatrix, 50);
+
+// ===== TAB SWITCHING =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ===== NAVIGATION =====
+function goHome() {
+  navigate('home.html');
+}
+
+function navigate(page) {
+  var url = page;
+  if (sessionToken) url += '?session=' + sessionToken;
+  var transitions = localStorage.getItem('_ds_transitions') === 'true';
+  if (transitions) {
+    document.getElementById('content-area').style.opacity = '0';
+    document.getElementById('content-area').style.transition = 'opacity 0.3s';
+    setTimeout(function() { window.location.href = url; }, 300);
+  } else {
+    window.location.href = url;
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg, duration) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, duration || 2500);
+}
+
+// ===== MODALS =====
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+// ===== SHA-256 (native) =====
+async function sha256(str) {
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2,'0'); }).join('');
+}
+
+// ===== PROFILE LOCK SCREEN =====
+var lockInput = '';
+var lockCorrect = false;
+
+function updateLockDisplay() {
+  var d = '';
+  var len = Math.max(4, lockInput.length);
+  for (var i = 0; i < len; i++) {
+    d += (i < lockInput.length) ? '●' : '_';
+    if (i < len - 1) d += ' ';
+  }
+  document.getElementById('lock-display').textContent = d;
+}
+
+function keypadInput(ch) {
+  if (lockInput.length >= 20) return;
+  lockInput += ch;
+  updateLockDisplay();
+}
+
+function keypadDel() {
+  lockInput = lockInput.slice(0, -1);
+  updateLockDisplay();
+}
+
+function switchKeypadTab(tab) {
+  document.getElementById('kp-tab-num').classList.toggle('active', tab === 'num');
+  document.getElementById('kp-tab-abc').classList.toggle('active', tab === 'abc');
+  var symTab = document.getElementById('kp-tab-sym');
+  if (symTab) symTab.classList.toggle('active', tab === 'sym');
+  document.getElementById('keypad-num-grid').style.display = tab === 'num' ? 'grid' : 'none';
+  document.getElementById('keypad-abc-grid').style.display = tab === 'abc' ? 'grid' : 'none';
+  var symGrid = document.getElementById('keypad-sym-grid');
+  if (symGrid) symGrid.style.display = tab === 'sym' ? 'grid' : 'none';
+}
+
+async function keypadConfirm() {
+  if (!lockInput) return;
+  var hash = await sha256(lockInput);
+  var storedHash = '';
+  try {
+    var snap = await db.ref('/users/' + uid + '/profileLockHash').once('value');
+    storedHash = snap.val() || '';
+  } catch(e) {}
+  // Fallback to localStorage if Firebase unavailable
+  if (!storedHash) {
+    storedHash = localStorage.getItem('_ds_profile_lock_hash_' + uid) || '';
+  }
+
+  if (hash === storedHash) {
+    lockCorrect = true;
+    document.getElementById('lock-overlay').classList.add('hidden');
+    document.getElementById('lock-error').textContent = '';
+  } else {
+    document.getElementById('lock-error').textContent = 'ACCESS DENIED';
+    var box = document.querySelector('#lock-overlay .overlay-box');
+    box.classList.add('shake');
+    setTimeout(function() { box.classList.remove('shake'); }, 600);
+    lockInput = '';
+    updateLockDisplay();
+  }
+}
+
+// ===== SET LOCK PASSWORD =====
+var setLockValue = '';
+
+function updateSetLockDisplay() {
+  var d = '';
+  var len = Math.max(4, setLockValue.length);
+  for (var i = 0; i < len; i++) {
+    d += (i < setLockValue.length) ? '●' : '_';
+    if (i < len - 1) d += ' ';
+  }
+  document.getElementById('set-lock-display').textContent = d;
+}
+
+function setLockInput(ch) {
+  if (setLockValue.length >= 20) return;
+  setLockValue += ch;
+  updateSetLockDisplay();
+}
+
+function setLockDel() {
+  setLockValue = setLockValue.slice(0, -1);
+  updateSetLockDisplay();
+}
+
+function switchSetLockTab(tab) {
+  document.getElementById('sl-tab-num').classList.toggle('active', tab === 'num');
+  document.getElementById('sl-tab-abc').classList.toggle('active', tab === 'abc');
+  var symTab = document.getElementById('sl-tab-sym');
+  if (symTab) symTab.classList.toggle('active', tab === 'sym');
+  document.getElementById('sl-num-grid').style.display = tab === 'num' ? 'grid' : 'none';
+  document.getElementById('sl-abc-grid').style.display = tab === 'abc' ? 'grid' : 'none';
+  var symGrid = document.getElementById('sl-sym-grid');
+  if (symGrid) symGrid.style.display = tab === 'sym' ? 'grid' : 'none';
+}
+
+async function setLockConfirm() {
+  if (!setLockValue || setLockValue.length < 1) { showToast('Enter a password'); return; }
+  var hash = await sha256(setLockValue);
+  localStorage.setItem('_ds_profile_lock_hash_' + uid, hash);
+  localStorage.setItem('_ds_profile_locked_' + uid, 'true');
+  try { await db.ref('/users/' + uid).update({ profileLockHash: hash, profileLocked: true }); } catch(e) {}
+  closeModal('set-lock-modal');
+  setLockValue = '';
+  updateSetLockDisplay();
+  showToast('Profile lock enabled');
+  document.getElementById('toggle-profile-lock').checked = true;
+}
+
+function cancelSetLock() {
+  closeModal('set-lock-modal');
+  setLockValue = '';
+  updateSetLockDisplay();
+  document.getElementById('toggle-profile-lock').checked = false;
+}
+
+function handleProfileLockToggle(enabled) {
+  if (enabled) {
+    openModal('set-lock-modal');
+  } else {
+    if (confirm('Disable profile lock?')) {
+      localStorage.removeItem('_ds_profile_lock_hash_' + uid);
+      localStorage.setItem('_ds_profile_locked_' + uid, 'false');
+      try { db.ref('/users/' + uid).update({ profileLocked: false }); } catch(e) {}
+      showToast('Profile lock disabled');
+    } else {
+      document.getElementById('toggle-profile-lock').checked = true;
+    }
+  }
+}
+
+// ===== PROFILE PIC =====
+function handleAvatarUpload(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      var max = 800;
+      var w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
+      canvas.width = w; canvas.height = h;
+      var ctx2 = canvas.getContext('2d');
+      ctx2.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(function(blob) {
+        var ref = storage.ref('/profilePics/' + uid + '/avatar.jpg');
+        showToast('Uploading...');
+        ref.put(blob, { contentType: 'image/jpeg' }).then(function() {
+          return ref.getDownloadURL();
+        }).then(function(url) {
+          db.ref('/users/' + uid).update({ profilePicUrl: url });
+          showAvatarImg(url);
+          showToast('Photo updated');
+        }).catch(function(err) {
+          showToast('Upload failed: ' + err.message);
+        });
+      }, 'image/jpeg', 0.8);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function showAvatarImg(url) {
+  var img = document.getElementById('avatar-img');
+  var skull = document.getElementById('default-skull-svg');
+  if (url) {
+    img.src = url;
+    img.style.display = 'block';
+    skull.style.display = 'none';
+  } else {
+    img.style.display = 'none';
+    skull.style.display = 'block';
+  }
+}
+
+// ===== USERNAME =====
+function toggleUsernameEdit() {
+  var area = document.getElementById('username-edit-area');
+  var showing = area.style.display !== 'none';
+  if (showing) {
+    area.style.display = 'none';
+  } else {
+    var cur = document.getElementById('username-display').textContent;
+    document.getElementById('username-input').value = cur === '---' ? '' : cur;
+    updateCharCount('username-input', 'username-count');
+    area.style.display = 'block';
+    document.getElementById('username-input').focus();
+  }
+}
+
+function cancelUsernameEdit() {
+  document.getElementById('username-edit-area').style.display = 'none';
+}
+
+function saveUsername() {
+  var val = document.getElementById('username-input').value.trim().slice(0, 20);
+  if (!val) { showToast('Username cannot be empty'); return; }
+  db.ref('/users/' + uid).update({ username: val });
+  document.getElementById('username-display').textContent = val;
+  document.getElementById('username-edit-area').style.display = 'none';
+  showToast('Username saved');
+}
+
+// ===== BIO =====
+function toggleBioEdit() {
+  var area = document.getElementById('bio-edit-area');
+  var showing = area.style.display !== 'none';
+  if (showing) {
+    area.style.display = 'none';
+  } else {
+    var cur = document.getElementById('bio-display').textContent;
+    document.getElementById('bio-input').value = cur === '---' ? '' : cur;
+    updateCharCount('bio-input', 'bio-count');
+    area.style.display = 'block';
+    document.getElementById('bio-input').focus();
+  }
+}
+
+function cancelBioEdit() {
+  document.getElementById('bio-edit-area').style.display = 'none';
+}
+
+function saveBio() {
+  var val = document.getElementById('bio-input').value.trim().slice(0, 150);
+  db.ref('/users/' + uid).update({ bio: val });
+  document.getElementById('bio-display').textContent = val || '---';
+  document.getElementById('bio-edit-area').style.display = 'none';
+  showToast('Bio saved');
+}
+
+// ===== CHAR COUNTER =====
+function updateCharCount(inputId, countId) {
+  var el = document.getElementById(inputId);
+  var cnt = document.getElementById(countId);
+  if (el && cnt) {
+    cnt.textContent = el.value.length;
+    el.addEventListener('input', function() { cnt.textContent = el.value.length; });
+  }
+}
+
+// ===== STATUS =====
+var currentStatus = 'offline';
+
+function setStatus(status) {
+  currentStatus = status;
+  document.getElementById('status-online').classList.toggle('active', status === 'online');
+  document.getElementById('status-offline').classList.toggle('active', status === 'offline');
+  document.getElementById('status-ghost').classList.toggle('active', status === 'ghost');
+  db.ref('/users/' + uid).update({ status: status });
+}
+
+// ===== STATUS MESSAGE =====
+function saveStatusMessage() {
+  var val = document.getElementById('status-message-input').value.trim().slice(0, 60);
+  db.ref('/users/' + uid).update({ statusMessage: val });
+  showToast('Status message saved');
+}
+
+// ===== TOGGLE SAVES (profile) =====
+function saveToggle(field, value) {
+  db.ref('/users/' + uid).update({ [field]: value });
+}
+
+// ===== SETTINGS SAVES =====
+function saveSetting(field, value) {
+  db.ref('/settings/' + uid).update({ [field]: value });
+}
+
+// ===== IDLE LOCK =====
+var idleTimer = null;
+var idleLockMinutes = 0;
+
+function saveIdleLock(val) {
+  idleLockMinutes = parseInt(val) || 0;
+  db.ref('/settings/' + uid).update({ idleLockTime: val });
+  resetIdleTimer();
+}
+
+function resetIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  if (idleLockMinutes > 0) {
+    idleTimer = setTimeout(function() {
+      window.location.replace('index.html');
+    }, idleLockMinutes * 60 * 1000);
+  }
+}
+
+document.addEventListener('mousemove', resetIdleTimer);
+document.addEventListener('touchstart', resetIdleTimer);
+document.addEventListener('keydown', resetIdleTimer);
+
+// ===== FONT SIZE =====
+function setFontSize(size) {
+  var sizes = { s: '0.85rem', m: '1rem', l: '1.15rem' };
+  document.documentElement.style.setProperty('--font-size', sizes[size] || '1rem');
+  document.body.style.fontSize = sizes[size] || '1rem';
+  ['size-s','size-m','size-l'].forEach(function(id) { document.getElementById(id).classList.remove('active'); });
+  document.getElementById('size-' + size).classList.add('active');
+  db.ref('/settings/' + uid).update({ fontSize: size });
+}
+
+// ===== SKULL CURSOR =====
+function setSkullCursor(on) {
+  localStorage.setItem('_ds_cursor', on ? 'true' : 'false');
+  if (on) {
+    var svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 100 100"><path d="M50 10 C28,10 15,27 15,45 C15,60 22,71 35,76 L35,88 L65,88 L65,76 C78,71 85,60 85,45 C85,27 72,10 50,10Z" fill="#FF0000"/><ellipse cx="36" cy="46" rx="9" ry="11" fill="#000"/><ellipse cx="64" cy="46" rx="9" ry="11" fill="#000"/><rect x="33" y="78" width="11" height="9" rx="2" fill="#880000"/><rect x="56" y="78" width="11" height="9" rx="2" fill="#880000"/></svg>');
+    document.body.style.cursor = 'url("data:image/svg+xml,' + svg + '") 12 0, auto';
+  } else {
+    document.body.style.cursor = '';
+  }
+  document.getElementById('toggle-skull-cursor').checked = on;
+  document.getElementById('toggle-skull-cursor-theme').checked = on;
+}
+
+// ===== PARTICLES =====
+function setParticles(on) {
+  localStorage.setItem('_ds_particles', on ? 'true' : 'false');
+  matrixRunning = on;
+  matrixCanvas.style.display = on ? 'block' : 'none';
+  document.getElementById('toggle-particles').checked = on;
+  document.getElementById('toggle-particles-theme').checked = on;
+}
+
+// ===== TRANSITIONS =====
+function setTransitions(on) {
+  localStorage.setItem('_ds_transitions', on ? 'true' : 'false');
+  document.getElementById('toggle-transitions').checked = on;
+  document.getElementById('toggle-transitions-theme').checked = on;
+}
+
+// ===== BATTERY SAVER =====
+function setBatterySaver(on) {
+  localStorage.setItem('_ds_battery', on ? 'true' : 'false');
+  document.body.classList.toggle('battery-saver', on);
+  if (on) matrixRunning = false;
+  document.getElementById('toggle-battery').checked = on;
+  document.getElementById('toggle-battery-theme').checked = on;
+}
+
+// ===== DARK AUTO DETECT =====
+function setDarkAutoDetect(on) {
+  if (on && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    // already dark
+  }
+}
+
+// ===== WALLPAPER =====
+function uploadWallpaper(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.min(img.width, 1200);
+      canvas.height = Math.round(img.height * canvas.width / img.width);
+      var c2 = canvas.getContext('2d');
+      c2.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function(blob) {
+        var ref = storage.ref('/wallpapers/' + uid + '/chat.jpg');
+        document.getElementById('wallpaper-status').textContent = 'Uploading...';
+        ref.put(blob, { contentType: 'image/jpeg' }).then(function() {
+          return ref.getDownloadURL();
+        }).then(function(url) {
+          db.ref('/settings/' + uid).update({ chatWallpaper: url });
+          document.getElementById('wallpaper-status').textContent = 'Wallpaper set';
+          showToast('Wallpaper uploaded');
+        }).catch(function(err) {
+          document.getElementById('wallpaper-status').textContent = 'Error: ' + err.message;
+        });
+      }, 'image/jpeg', 0.85);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function clearWallpaper() {
+  db.ref('/settings/' + uid).update({ chatWallpaper: null });
+  document.getElementById('wallpaper-status').textContent = 'Wallpaper cleared';
+  showToast('Wallpaper removed');
+}
+
+// ===== BACKUP REQUEST =====
+function requestBackup() {
+  var btn = document.getElementById('backup-btn');
+  btn.disabled = true;
+  var ts = Date.now();
+  db.ref('/backupRequests/' + uid + '/' + ts).set({ status: 'pending', requestedAt: ts });
+  document.getElementById('backup-status').textContent = 'Backup requested. Waiting for admin approval...';
+  showToast('Backup requested');
+}
+
+// ===== THEMES =====
+var themeColors = {
+  red: '#FF0000',
+  purple: '#9B59B6',
+  green: '#00FF41',
+  blue: '#00BFFF'
+};
+
+function darkenColor(hex) {
+  var r = parseInt(hex.slice(1,3),16);
+  var g = parseInt(hex.slice(3,5),16);
+  var b = parseInt(hex.slice(5,7),16);
+  r = Math.max(0, Math.round(r * 0.75));
+  g = Math.max(0, Math.round(g * 0.75));
+  b = Math.max(0, Math.round(b * 0.75));
+  return '#' + r.toString(16).padStart(2,'0') + g.toString(16).padStart(2,'0') + b.toString(16).padStart(2,'0');
+}
+
+function applyAccentColor(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--accent-dim', darkenColor(color));
+  document.documentElement.style.setProperty('--accent-glow', color + '4D');
+  document.documentElement.style.setProperty('--text', color);
+}
+
+function applyTheme(name, customColor) {
+  var colors = {
+    red:    { accent: '#FF0000', dim: '#CC0000', glow: 'rgba(255,0,0,0.3)' },
+    purple: { accent: '#9B59B6', dim: '#7D3C98', glow: 'rgba(155,89,182,0.3)' },
+    green:  { accent: '#00FF41', dim: '#00CC33', glow: 'rgba(0,255,65,0.3)' },
+    blue:   { accent: '#00BFFF', dim: '#0099CC', glow: 'rgba(0,191,255,0.3)' },
+    custom: { accent: customColor||'#FF0000', dim: customColor||'#CC0000', glow: 'rgba(128,0,128,0.3)' }
+  };
+  if (name === 'custom' && !customColor) {
+    customColor = document.getElementById('custom-color-picker').value;
+    colors.custom = { accent: customColor, dim: customColor, glow: 'rgba(128,0,128,0.3)' };
+  }
+  var c = colors[name] || colors.red;
+  document.documentElement.style.setProperty('--accent', c.accent);
+  document.documentElement.style.setProperty('--accent-dim', c.dim);
+  document.documentElement.style.setProperty('--accent-glow', c.glow);
+  document.documentElement.style.setProperty('--text', c.accent);
+  // Save to localStorage for global use
+  localStorage.setItem('_ds_theme', JSON.stringify({ name: name, accent: c.accent, dim: c.dim, glow: c.glow }));
+  if (name === 'custom') localStorage.setItem('_ds_custom_color', c.accent);
+  try {
+    db.ref('/settings/' + uid + '/theme').set(name);
+    if (name === 'custom' && c.accent) {
+      db.ref('/settings/' + uid + '/customColor').set(c.accent);
+    }
+  } catch(e) {}
+  // Update active badges
+  ['red','purple','green','blue','custom'].forEach(function(t) {
+    var card = document.getElementById('theme-card-' + t);
+    if (!card) return;
+    card.classList.toggle('active', t === name);
+    var badge = card.querySelector('.active-badge');
+    if (t === name) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'active-badge';
+        badge.textContent = 'ACTIVE';
+        card.appendChild(badge);
+      }
+    } else {
+      if (badge) badge.remove();
+    }
+  });
+  showToast('Theme applied');
+}
+
+function updateCustomPreview(color) {
+  var preview = document.getElementById('custom-preview');
+  preview.style.borderColor = color;
+  preview.style.color = color;
+  preview.style.textShadow = '0 0 8px ' + color;
+}
+
+// ===== REPORT USER =====
+function submitReport() {
+  var reason = document.getElementById('report-reason').value;
+  var otherUid = uid === 'owner' ? 'girlfriend' : 'owner';
+  var ts = Date.now();
+  db.ref('/reports/' + ts + '_' + uid).set({
+    reporter: uid,
+    reported: otherUid,
+    reason: reason,
+    timestamp: ts,
+    status: 'pending'
+  });
+  closeModal('report-modal');
+  showToast('Report submitted');
+}
+
+// ===== ADD CONTACT =====
+function submitAddContact() {
+  var name = document.getElementById('add-contact-input').value.trim();
+  if (!name) { showToast('Enter a name'); return; }
+  var contactId = 'c_' + Date.now();
+  db.ref('/contacts/' + uid + '/' + contactId).set({
+    name: name,
+    addedAt: Date.now()
+  });
+  closeModal('add-contact-modal');
+  document.getElementById('add-contact-input').value = '';
+  showToast('Contact added');
+  loadContacts();
+}
+
+// ===== TIME AGO =====
+function timeAgo(ts) {
+  var diff = Date.now() - ts;
+  var s = Math.floor(diff / 1000);
+  if (s < 60) return s + 's ago';
+  var m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ago';
+  var h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ago';
+  var d = Math.floor(h / 24);
+  return d + 'd ago';
+}
+
+function formatDate(ts) {
+  var d = new Date(ts);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+}
+
+// ===== FIREBASE LOADS =====
+function loadUserData() {
+  db.ref('/users/' + uid).once('value').then(function(snap) {
+    var data = snap.val() || {};
+
+    // Profile pic
+    showAvatarImg(data.profilePicUrl || '');
+
+    // Username
+    document.getElementById('username-display').textContent = data.username || '---';
+
+    // Bio
+    document.getElementById('bio-display').textContent = data.bio || '---';
+
+    // Status
+    setStatus(data.status || 'offline');
+
+    // Status message
+    document.getElementById('status-message-input').value = data.statusMessage || '';
+    updateCharCount('status-message-input', 'status-msg-count');
+
+    // Toggles
+    setChecked('toggle-hide-lastseen', data.hideLastSeen || false);
+    setChecked('toggle-activity', data.activityVisible !== false);
+    setChecked('toggle-profile-lock', data.profileLocked || false);
+
+    // Stats
+    setText('stat-msg-sent', data.messagesSent || 0);
+    setText('stat-msg-recv', data.messagesReceived || 0);
+    setText('stat-calls-made', data.callsMade || 0);
+
+    // Profile lock check
+    var isLocked = data.profileLocked || localStorage.getItem('_ds_profile_locked_' + uid) === 'true';
+    if (isLocked) {
+      document.getElementById('lock-overlay').classList.remove('hidden');
+    }
+  }).catch(function() {});
+}
+
+function setChecked(id, val) {
+  var el = document.getElementById(id);
+  if (el) el.checked = !!val;
+}
+
+function setText(id, val) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function loadProfileViews() {
+  db.ref('/users/' + uid + '/profileViews').limitToLast(10).once('value').then(function(snap) {
+    var list = document.getElementById('profile-views-list');
+    list.innerHTML = '';
+    var data = snap.val();
+    if (!data) { list.innerHTML = '<div class="empty-state">No views recorded</div>'; return; }
+    var entries = Object.values(data).reverse();
+    entries.forEach(function(entry) {
+      var div = document.createElement('div');
+      div.className = 'view-entry';
+      div.textContent = (entry.viewerName || 'Unknown') + ' — ' + timeAgo(entry.timestamp || Date.now());
+      list.appendChild(div);
+    });
+  }).catch(function() {});
+}
+
+function loadBlockedUsers() {
+  db.ref('/users/' + uid + '/blocked').once('value').then(function(snap) {
+    var list = document.getElementById('blocked-users-list');
+    list.innerHTML = '';
+    var data = snap.val();
+    if (!data) { list.innerHTML = '<div class="empty-state">No blocked users</div>'; return; }
+    Object.entries(data).forEach(function(pair) {
+      var key = pair[0], val = pair[1];
+      var row = document.createElement('div');
+      row.className = 'blocked-row';
+      row.innerHTML = '<span>' + (val.username || key) + '</span>';
+      var btn = document.createElement('button');
+      btn.className = 'unblock-btn';
+      btn.textContent = t('unblock');
+      btn.onclick = (function(k) { return function() {
+        db.ref('/users/' + uid + '/blocked/' + k).remove();
+        row.remove();
+        showToast('User unblocked');
+        var l = document.getElementById('blocked-users-list');
+        if (!l.children.length) l.innerHTML = '<div class="empty-state">No blocked users</div>';
+      }; })(key);
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }).catch(function() {});
+}
+
+function loadContacts() {
+  db.ref('/contacts/' + uid).once('value').then(function(snap) {
+    var list = document.getElementById('contacts-list');
+    list.innerHTML = '';
+    var data = snap.val();
+    if (!data) { list.innerHTML = '<div class="empty-state">No contacts added</div>'; return; }
+    Object.entries(data).forEach(function(pair) {
+      var val = pair[1];
+      var row = document.createElement('div');
+      row.className = 'contact-row';
+      var added = val.addedAt ? new Date(val.addedAt).toLocaleDateString() : 'Unknown';
+      row.innerHTML = '<span>' + (val.name || 'Unknown') + '</span><span style="font-size:0.7rem;color:#660000;">' + added + '</span>';
+      list.appendChild(row);
+    });
+  }).catch(function() {});
+}
+
+function loadLoginHistory() {
+  db.ref('/loginHistory/' + uid).limitToLast(10).once('value').then(function(snap) {
+    var list = document.getElementById('login-history-list');
+    list.innerHTML = '';
+    var data = snap.val();
+    if (!data) { list.innerHTML = '<div class="empty-state">No login history</div>'; return; }
+    var entries = Object.values(data).reverse();
+    entries.forEach(function(entry) {
+      var div = document.createElement('div');
+      div.className = 'history-entry';
+      div.innerHTML = formatDate(entry.timestamp || Date.now()) + '<br><span style="color:#550000;font-size:0.7rem;">' + (entry.device || 'Unknown device') + '</span>';
+      list.appendChild(div);
+    });
+  }).catch(function() {});
+}
+
+function loadSettings() {
+  db.ref('/settings/' + uid).once('value').then(function(snap) {
+    var data = snap.val() || {};
+
+    // Language
+    if (data.language) setLanguage(data.language);
+
+    // DND
+    setChecked('toggle-dnd', data.dnd || false);
+
+    // Session timeout
+    var stEl = document.getElementById('sel-session-timeout');
+    if (stEl && data.sessionTimeout) stEl.value = data.sessionTimeout;
+
+    // Idle lock
+    var ilEl = document.getElementById('sel-idle-lock');
+    if (ilEl && data.idleLockTime !== undefined) {
+      ilEl.value = data.idleLockTime;
+      idleLockMinutes = parseInt(data.idleLockTime) || 0;
+      resetIdleTimer();
+    }
+
+    // Font size
+    if (data.fontSize) setFontSize(data.fontSize);
+
+    // Wallpaper
+    if (data.chatWallpaper) {
+      document.getElementById('wallpaper-status').textContent = 'Wallpaper set';
+    }
+
+    // Theme
+    if (data.theme) {
+      var color;
+      if (data.theme === 'custom' && data.customColor) {
+        color = data.customColor;
+        document.getElementById('custom-color-picker').value = color;
+        updateCustomPreview(color);
+      } else {
+        color = themeColors[data.theme] || '#FF0000';
+      }
+      applyAccentColor(color);
+      applyTheme(data.theme);
+    }
+  }).catch(function() {});
+}
+
+// ===== INIT LOCAL PREFS =====
+function initLocalPrefs() {
+  var particles = localStorage.getItem('_ds_particles');
+  var parOn = particles !== 'false';
+  setParticles(parOn);
+
+  var cursor = localStorage.getItem('_ds_cursor') === 'true';
+  setSkullCursor(cursor);
+
+  var transitions = localStorage.getItem('_ds_transitions') === 'true';
+  setTransitions(transitions);
+
+  var battery = localStorage.getItem('_ds_battery') === 'true';
+  setBatterySaver(battery);
+
+  var theme = localStorage.getItem('_ds_theme');
+  if (theme) {
+    var themeName = theme;
+    try { var tp = JSON.parse(theme); if (tp && tp.name) themeName = tp.name; } catch(e) {}
+    if (themeName === 'custom') {
+      var cc = localStorage.getItem('_ds_custom_color') || '#FF0000';
+      document.getElementById('custom-color-picker').value = cc;
+      updateCustomPreview(cc);
+      applyAccentColor(cc);
+    } else {
+      applyAccentColor(themeColors[themeName] || '#FF0000');
+    }
+    // Mark active card
+    ['red','purple','green','blue','custom'].forEach(function(t) {
+      var card = document.getElementById('theme-card-' + t);
+      if (!card) return;
+      card.classList.toggle('active', t === themeName);
+      var badge = card.querySelector('.active-badge');
+      if (t === themeName) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'active-badge';
+          badge.textContent = 'ACTIVE';
+          card.appendChild(badge);
+        }
+      } else {
+        if (badge) badge.remove();
+      }
+    });
+  } else {
+    // Default red active
+    var card = document.getElementById('theme-card-red');
+    if (card) {
+      card.classList.add('active');
+      var badge = document.createElement('span');
+      badge.className = 'active-badge';
+      badge.textContent = 'ACTIVE';
+      card.appendChild(badge);
+    }
+  }
+}
+
+// ===== CHAR COUNTERS SETUP =====
+function setupCharCounters() {
+  var pairs = [
+    ['username-input','username-count'],
+    ['bio-input','bio-count'],
+    ['status-message-input','status-msg-count']
+  ];
+  pairs.forEach(function(p) {
+    var el = document.getElementById(p[0]);
+    var cnt = document.getElementById(p[1]);
+    if (el && cnt) {
+      el.addEventListener('input', function() { cnt.textContent = el.value.length; });
+    }
+  });
+}
+
+// ===== BOOT =====
+window.addEventListener('load', function() {
+  initLocalPrefs();
+  applyLanguage();
+  setupCharCounters();
+
+  if (uid) {
+    loadUserData();
+    loadProfileViews();
+    loadBlockedUsers();
+    loadContacts();
+    loadLoginHistory();
+    loadSettings();
+    startSessionWatcher();
+  }
+
+  // Session timeout handler
+  var sessionTimeoutEl = document.getElementById('sel-session-timeout');
+  if (sessionTimeoutEl) {
+    sessionTimeoutEl.addEventListener('change', function() {
+      saveSetting('sessionTimeout', this.value);
+    });
+  }
+
+  // Sync lang UI
+  document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+  document.getElementById('lang-hi').classList.toggle('active', currentLang === 'hi');
+
+  // Default: mark RED theme if nothing set
+});
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg) {
+        reg.addEventListener('updatefound', function() {
+          var newWorker = reg.installing;
+          newWorker.addEventListener('statechange', function() {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              var banner = document.createElement('div');
+              banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+              banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+              banner.onclick = function() { window.location.reload(); };
+              document.body.prepend(banner);
+            }
+          });
+        });
+      })
+      .catch(function(err) {});
+    navigator.serviceWorker.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'UPDATE_AVAILABLE') {
+        var banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
+        banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
+        banner.onclick = function() { window.location.reload(); };
+        document.body.prepend(banner);
+      }
+    });
+  });
+}
+</script>
+
+</body>
+</html>
