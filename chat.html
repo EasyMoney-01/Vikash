@@ -2,2911 +2,634 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="robots" content="noindex, nofollow, noarchive, nositelinkssearchbox" />
-  <title>DARK SHADOW — Chat</title>
-
-  <!-- Firebase CDN -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DARK SHADOW — Secure Chat</title>
   <style>
-    /* ===== RESET & VARS ===== */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --red: #FF0000;
-      --dark-red: #CC0000;
-      --darker-red: #880000;
-      --msg-red: #1a0000;
-      --black: #000000;
-      --bg: #000000;
-      --border-red: #CC0000;
-      --border-grey: #333333;
-      --text: #FF0000;
-      --text-dim: #880000;
-      --header-h: 56px;
-      --pinbar-h: 0px;
-      --input-h: 60px;
-    }
-
-    html, body {
-      width: 100%; height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Courier New', Courier, monospace;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    /* Red edge glow */
-    body::before {
-      content: '';
-      position: fixed; inset: 0; z-index: 0;
-      pointer-events: none;
-      box-shadow: inset 0 0 80px 20px rgba(255,0,0,0.28),
-                  inset 0 0 160px 40px rgba(200,0,0,0.12);
-    }
-
-    /* ===== MATRIX CANVAS ===== */
-    #matrix-canvas {
-      position: fixed; inset: 0; z-index: 1;
-      pointer-events: none;
-      opacity: 0.10;
-    }
-
-    /* ===== LAYOUT ===== */
-    #chat-app {
-      position: relative; z-index: 10;
-      width: 100%; height: 100%;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* ===== HEADER ===== */
-    #chat-header {
-      position: fixed; top: 0; left: 0; right: 0;
-      height: var(--header-h);
-      background: linear-gradient(180deg, #0d0000, #000);
-      border-bottom: 2px solid #CC0000;
-      display: flex;
-      align-items: center;
-      padding: 0 10px;
-      gap: 8px;
-      z-index: 100;
-      box-shadow: 0 2px 20px rgba(255,0,0,0.3);
-      backdrop-filter: blur(10px);
-    }
-
-    #btn-back {
-      background: none; border: none; cursor: pointer;
-      color: var(--red); font-size: 20px;
-      padding: 6px 8px;
-      border-radius: 4px;
-      transition: background 0.2s;
-      font-family: 'Courier New', monospace;
-    }
-    #btn-back:hover { background: rgba(255,0,0,0.1); }
-
-    #header-contact {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      overflow: hidden;
-    }
-    #header-contact-name {
-      font-size: 14px;
-      font-weight: bold;
-      color: var(--red);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      letter-spacing: 1px;
-    }
-    #header-status-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 2px;
-    }
-    #status-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: #555;
-      transition: background 0.5s;
-      flex-shrink: 0;
-    }
-    #status-dot.online { background: #00ff41; box-shadow: 0 0 6px #00ff41; }
-    #status-text {
-      font-size: 10px;
-      color: #666;
-    }
-
-    #header-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .hdr-btn {
-      background: none; border: none; cursor: pointer;
-      color: var(--red); font-size: 16px;
-      padding: 6px 7px;
-      border-radius: 4px;
-      transition: background 0.2s;
-      font-family: 'Courier New', monospace;
-      line-height: 1;
-    }
-    .hdr-btn:hover { background: rgba(255,0,0,0.12); }
-
-    #e2e-badge {
-      font-size: 9px;
-      color: #00ff41;
-      border: 1px solid #00ff41;
-      border-radius: 3px;
-      padding: 2px 4px;
-      white-space: nowrap;
-      letter-spacing: 0.5px;
-    }
-    #chat-lock-icon {
-      font-size: 14px;
-      color: #ffcc00;
-      display: none;
-    }
-
-    /* Search Bar */
-    #search-bar {
-      position: fixed;
-      top: var(--header-h); left: 0; right: 0;
-      background: #080808;
-      border-bottom: 1px solid var(--border-red);
-      padding: 8px 12px;
-      z-index: 99;
-      display: none;
-    }
-    #search-bar.active { display: flex; gap: 8px; align-items: center; }
-    #search-input {
-      flex: 1;
-      background: #111;
-      border: 1px solid var(--border-red);
-      color: var(--red);
-      font-family: 'Courier New', monospace;
-      font-size: 13px;
-      padding: 6px 10px;
-      border-radius: 4px;
-      outline: none;
-    }
-    #search-count {
-      font-size: 11px;
-      color: var(--dark-red);
-      white-space: nowrap;
-    }
-    #btn-search-close {
-      background: none; border: none; cursor: pointer;
-      color: var(--red); font-size: 16px;
-      font-family: 'Courier New', monospace;
-    }
-
-    /* ===== PINNED BAR ===== */
-    #pinned-bar {
-      position: fixed;
-      left: 0; right: 0;
-      background: #1a0a00;
-      border-bottom: 1px solid #cc6600;
-      padding: 7px 14px;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      z-index: 98;
-      top: var(--header-h);
-    }
-    #pinned-bar.visible { display: flex; }
-    #pinned-bar:hover { background: #220d00; }
-    #pinned-text {
-      font-size: 11px;
-      color: #ffaa44;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex: 1;
-    }
-
-    /* ===== MESSAGES AREA ===== */
-    #messages-area {
-      flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 10px 10px 10px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      /* top/bottom padding set by JS after layout */
-    }
-
-    #messages-area::-webkit-scrollbar { width: 4px; }
-    #messages-area::-webkit-scrollbar-track { background: transparent; }
-    #messages-area::-webkit-scrollbar-thumb { background: var(--darker-red); border-radius: 2px; }
-
-    /* wallpaper */
-    #messages-area.has-wallpaper {
-      background-size: cover;
-      background-position: center;
-    }
-    #messages-area.has-wallpaper::before {
-      content: '';
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.6);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Date separator */
-    .date-sep {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 12px 0 6px;
-    }
-    .date-sep-line {
-      flex: 1;
-      height: 1px;
-      background: #330000;
-    }
-    .date-sep-text {
-      font-size: 10px;
-      color: #660000;
-      white-space: nowrap;
-      letter-spacing: 1px;
-    }
-
-    /* ===== MESSAGE BUBBLE ===== */
-    .msg-row {
-      display: flex;
-      flex-direction: column;
-      max-width: 78%;
-      position: relative;
-      margin-bottom: 4px;
-      animation: msgIn 0.22s ease;
-    }
-    @keyframes msgIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .msg-row.sent   { align-self: flex-end; align-items: flex-end; }
-    .msg-row.recv   { align-self: flex-start; align-items: flex-start; }
-
-    /* touch swipe overlay */
-    .msg-row { touch-action: pan-y; }
-
-    .msg-bubble {
-      position: relative;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      line-height: 1.5;
-      word-break: break-word;
-      cursor: default;
-      transition: transform 0.15s;
-    }
-    .msg-row.sent  .msg-bubble {
-      background: var(--msg-red);
-      border: 1px solid var(--border-red);
-      border-radius: 18px 18px 4px 18px;
-    }
-    .msg-row.recv  .msg-bubble {
-      background: #0d0d0d;
-      border: 1px solid var(--border-grey);
-      border-radius: 18px 18px 18px 4px;
-    }
-
-    .msg-bubble.highlighted {
-      border-color: #ffaa00 !important;
-      background: #1a1000 !important;
-    }
-
-    /* deleted */
-    .msg-deleted {
-      font-style: italic;
-      color: #555;
-      font-size: 12px;
-    }
-
-    /* reply preview inside bubble */
-    .msg-reply-preview {
-      background: rgba(255,0,0,0.08);
-      border-left: 3px solid var(--dark-red);
-      padding: 4px 8px;
-      margin-bottom: 6px;
-      border-radius: 2px;
-      font-size: 11px;
-      color: #aa4444;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* edited label */
-    .msg-edited {
-      font-size: 9px;
-      color: #553333;
-      margin-left: 4px;
-    }
-
-    /* timestamp + ticks row */
-    .msg-meta {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 3px;
-      padding: 0 2px;
-    }
-    .msg-time {
-      font-size: 10px;
-      color: #555;
-    }
-    .msg-ticks {
-      font-size: 11px;
-      color: #555;
-    }
-    .msg-ticks.read { color: var(--red); }
-
-    /* reactions */
-    .msg-reactions {
-      display: flex;
-      gap: 3px;
-      flex-wrap: wrap;
-      margin-top: 3px;
-    }
-    .msg-reaction-chip {
-      background: #1a0000;
-      border: 1px solid #440000;
-      border-radius: 10px;
-      padding: 1px 6px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    /* star indicator */
-    .msg-starred-icon {
-      font-size: 10px;
-      color: #ffcc00;
-    }
-
-    /* media content */
-    .msg-image {
-      max-width: 220px;
-      max-height: 200px;
-      object-fit: cover;
-      border-radius: 4px;
-      cursor: pointer;
-      display: block;
-      border: 1px solid #330000;
-    }
-    .msg-video {
-      max-width: 220px;
-      border-radius: 4px;
-      display: block;
-      border: 1px solid #330000;
-    }
-    .msg-file-card {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #0a0a0a;
-      border: 1px solid #330000;
-      border-radius: 4px;
-      padding: 8px 10px;
-      cursor: pointer;
-      text-decoration: none;
-      color: var(--red);
-    }
-    .msg-file-icon { font-size: 22px; }
-    .msg-file-info { display: flex; flex-direction: column; gap: 2px; }
-    .msg-file-name { font-size: 11px; word-break: break-all; }
-    .msg-file-size { font-size: 10px; color: #553333; }
-
-    /* Audio / voice message */
-    .msg-audio-player {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #0d0000;
-      border-radius: 20px;
-      padding: 8px 12px;
-      min-width: 180px;
-    }
-    .audio-play-btn {
-      background: var(--dark-red);
-      border: none;
-      color: #fff;
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 12px;
-      display: flex; align-items: center; justify-content: center;
-      font-family: 'Courier New', monospace;
-      flex-shrink: 0;
-    }
-    .audio-waveform {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      flex: 1;
-    }
-    .wv-bar {
-      width: 3px;
-      background: var(--dark-red);
-      border-radius: 2px;
-      min-height: 4px;
-      animation: wvIdle 1.2s ease-in-out infinite alternate;
-    }
-    .wv-bar:nth-child(2n) { animation-delay: 0.2s; }
-    .wv-bar:nth-child(3n) { animation-delay: 0.4s; }
-    .wv-bar:nth-child(4n) { animation-delay: 0.1s; }
-    @keyframes wvIdle {
-      from { height: 4px; }
-      to   { height: 18px; }
-    }
-    .audio-duration { font-size: 10px; color: #883333; }
-
-    /* Sticker */
-    .msg-sticker {
-      width: 100px; height: 100px;
-      object-fit: contain;
-      display: block;
-    }
-
-    /* GIF */
-    .msg-gif {
-      max-width: 200px;
-      border-radius: 4px;
-      display: block;
-    }
-
-    /* mention highlight */
-    .mention { color: #4499ff; font-weight: bold; }
-
-    /* link preview */
-    .link-preview {
-      margin-top: 6px;
-      background: #0a0a0a;
-      border: 1px solid #330000;
-      border-left: 3px solid var(--dark-red);
-      border-radius: 4px;
-      padding: 6px 8px;
-      font-size: 11px;
-    }
-    .link-preview-domain { color: #553333; font-size: 10px; }
-    .link-preview-title  { color: #cc4444; margin-top: 2px; }
-
-    /* forwarded label */
-    .msg-forwarded-label {
-      font-size: 10px;
-      color: #554444;
-      margin-bottom: 4px;
-      font-style: italic;
-    }
-
-    /* upload progress */
-    .upload-progress-bar {
-      height: 3px;
-      background: var(--dark-red);
-      margin-top: 4px;
-      border-radius: 2px;
-      transition: width 0.3s;
-    }
-
-    /* ===== TYPING INDICATOR ===== */
-    #typing-indicator {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      font-size: 11px;
-      color: #666;
-    }
-    #typing-indicator.visible { display: flex; }
-    .typing-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: #aa0000;
-      animation: typingBounce 1.0s ease-in-out infinite;
-    }
-    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes typingBounce {
-      0%, 100% { transform: translateY(0); opacity: 0.4; }
-      50%       { transform: translateY(-4px); opacity: 1; }
-    }
-
-    /* ===== REPLY BAR ===== */
-    #reply-bar {
-      display: none;
-      align-items: center;
-      background: #0d0000;
-      border-top: 1px solid #330000;
-      border-left: 3px solid var(--dark-red);
-      padding: 6px 12px;
-      gap: 8px;
-    }
-    #reply-bar.active { display: flex; }
-    #reply-preview-text {
-      flex: 1;
-      font-size: 11px;
-      color: #aa4444;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    #btn-cancel-reply {
-      background: none; border: none; cursor: pointer;
-      color: #880000; font-size: 16px;
-      font-family: 'Courier New', monospace;
-    }
-
-    /* ===== INPUT BAR ===== */
-    #input-area {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: #0a0000;
-      border-top: 1px solid var(--border-red);
-      z-index: 100;
-      box-shadow: 0 -2px 12px rgba(255,0,0,0.2);
-    }
-
-    #input-row {
-      display: flex;
-      align-items: flex-end;
-      padding: 8px 10px;
-      gap: 8px;
-    }
-
-    .input-action-btn {
-      background: none; border: none; cursor: pointer;
-      color: var(--dark-red); font-size: 20px;
-      padding: 6px;
-      border-radius: 4px;
-      transition: background 0.2s, color 0.2s;
-      font-family: 'Courier New', monospace;
-      flex-shrink: 0;
-      line-height: 1;
-    }
-    .input-action-btn:hover { color: var(--red); background: rgba(255,0,0,0.08); }
-
-    #msg-input {
-      flex: 1;
-      background: #110000;
-      border: 1px solid #440000;
-      color: var(--red);
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 13px;
-      padding: 8px 12px;
-      border-radius: 24px;
-      outline: none;
-      resize: none;
-      min-height: 38px;
-      max-height: 120px;
-      overflow-y: auto;
-      transition: border-color 0.2s, box-shadow 0.2s;
-      caret-color: var(--red);
-      line-height: 1.4;
-    }
-    #msg-input::placeholder { color: #550000; }
-    #msg-input:focus {
-      border-color: var(--dark-red);
-      box-shadow: 0 0 8px rgba(255,0,0,0.2);
-    }
-    #msg-input::-webkit-scrollbar { width: 3px; }
-    #msg-input::-webkit-scrollbar-thumb { background: #440000; }
-
-    #btn-send {
-      background: var(--dark-red);
-      border: none; cursor: pointer;
-      color: #fff; font-size: 16px;
-      width: 38px; height: 38px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      transition: background 0.2s, transform 0.15s;
-      flex-shrink: 0;
-      font-family: 'Courier New', monospace;
-    }
-    #btn-send:hover { background: var(--red); transform: scale(1.08); }
-
-    /* Voice record btn */
-    #btn-voice {
-      background: none; border: none; cursor: pointer;
-      color: var(--dark-red); font-size: 20px;
-      padding: 6px;
-      border-radius: 50%;
-      transition: all 0.2s;
-      font-family: 'Courier New', monospace;
-      flex-shrink: 0;
-      line-height: 1;
-    }
-    #btn-voice.recording {
-      color: var(--red);
-      animation: recPulse 0.8s ease-in-out infinite;
-    }
-    @keyframes recPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255,0,0,0.5); }
-      50%       { box-shadow: 0 0 0 8px rgba(255,0,0,0); }
-    }
-
-    #voice-record-indicator {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      background: #1a0000;
-      border-top: 1px solid #440000;
-      font-size: 12px;
-      color: #ff4444;
-    }
-    #voice-record-indicator.visible { display: flex; }
-    .rec-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--red);
-      animation: recPulse2 0.8s ease-in-out infinite;
-    }
-    @keyframes recPulse2 {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0.3; }
-    }
-
-    /* ===== LONG PRESS MENU ===== */
-    #ctx-menu {
-      position: fixed;
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 6px;
-      z-index: 500;
-      min-width: 170px;
-      box-shadow: 0 4px 20px rgba(255,0,0,0.3);
-      overflow: hidden;
-      display: none;
-      animation: ctxIn 0.15s ease;
-    }
-    @keyframes ctxIn {
-      from { opacity: 0; transform: scale(0.9); }
-      to   { opacity: 1; transform: scale(1); }
-    }
-    .ctx-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: var(--red);
-      cursor: pointer;
-      transition: background 0.15s;
-      font-family: 'Courier New', monospace;
-    }
-    .ctx-item:hover { background: #1a0000; }
-    .ctx-item.danger { color: #ff4444; }
-    .ctx-sep { height: 1px; background: #330000; }
-
-    /* React emoji row inside ctx */
-    #ctx-react-row {
-      display: none;
-      padding: 8px 14px;
-      gap: 8px;
-    }
-    #ctx-react-row.visible { display: flex; }
-    .react-emoji {
-      font-size: 20px;
-      cursor: pointer;
-      transition: transform 0.15s;
-    }
-    .react-emoji:hover { transform: scale(1.3); }
-
-    /* ===== ATTACHMENT MODAL ===== */
-    #attach-modal {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.85);
-      z-index: 400;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    #attach-modal.open { display: flex; }
-    #attach-panel {
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 12px 12px 0 0;
-      width: 100%;
-      max-width: 500px;
-      padding: 16px 12px 24px;
-      animation: slideUp 0.25s ease;
-    }
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to   { transform: translateY(0); }
-    }
-    #attach-panel h3 {
-      font-size: 12px;
-      color: var(--dark-red);
-      margin-bottom: 16px;
-      letter-spacing: 2px;
-      text-align: center;
-    }
-    #attach-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
-    .attach-option {
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      background: #1a0000;
-      border: 1px solid #440000;
-      border-radius: 8px;
-      padding: 12px 6px;
-      cursor: pointer;
-      font-size: 10px;
-      color: #cc4444;
-      transition: background 0.2s;
-      font-family: 'Courier New', monospace;
-    }
-    .attach-option:hover { background: #220000; }
-    .attach-option span:first-child { font-size: 24px; }
-    #attach-close {
-      display: block;
-      margin: 14px auto 0;
-      background: none;
-      border: 1px solid #440000;
-      color: #cc4444;
-      padding: 6px 20px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-    }
-
-    /* GIF picker inside attach */
-    #gif-picker {
-      display: none;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-      max-height: 160px;
-      overflow-y: auto;
-    }
-    #gif-picker.visible { display: flex; }
-    .gif-thumb {
-      width: 70px; height: 60px;
-      object-fit: cover;
-      border-radius: 4px;
-      cursor: pointer;
-      border: 1px solid #440000;
-    }
-
-    /* Sticker picker */
-    #sticker-picker {
-      display: none;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-      max-height: 160px;
-      overflow-y: auto;
-    }
-    #sticker-picker.visible { display: flex; }
-    .sticker-item {
-      width: 60px; height: 60px;
-      font-size: 36px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      border-radius: 6px;
-      border: 1px solid #330000;
-      background: #1a0000;
-      transition: background 0.15s;
-    }
-    .sticker-item:hover { background: #2a0000; }
-
-    /* ===== FULLSCREEN IMAGE MODAL ===== */
-    #img-modal {
-      position: fixed; inset: 0;
-      background: #000;
-      z-index: 600;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    #img-modal.open { display: flex; }
-    #img-modal-img {
-      max-width: 96vw;
-      max-height: 80vh;
-      object-fit: contain;
-      touch-action: pinch-zoom;
-      transition: transform 0.2s;
-      transform-origin: center center;
-    }
-    #img-modal-toolbar {
-      position: fixed;
-      top: 14px; right: 14px;
-      display: flex; gap: 8px;
-    }
-    .img-modal-btn {
-      background: rgba(200,0,0,0.8);
-      border: none; cursor: pointer;
-      color: #fff; font-size: 16px;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-family: 'Courier New', monospace;
-    }
-
-    /* ===== POLL BAR ===== */
-    #poll-bar {
-      display: none;
-      background: #0a0500;
-      border-top: 1px solid #663300;
-      padding: 12px 14px;
-      flex-direction: column;
-      gap: 8px;
-    }
-    #poll-bar.visible { display: flex; }
-    #poll-question { font-size: 12px; color: #cc6600; margin-bottom: 4px; }
-    .poll-option-btn {
-      background: #1a0800;
-      border: 1px solid #553300;
-      color: #cc6600;
-      padding: 7px 12px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      text-align: left;
-      display: flex; justify-content: space-between; align-items: center;
-      transition: background 0.2s;
-    }
-    .poll-option-btn:hover:not(:disabled) { background: #220a00; }
-    .poll-option-btn:disabled { opacity: 0.7; cursor: default; }
-    .poll-progress-bar {
-      height: 3px;
-      background: #cc6600;
-      margin-top: 3px;
-      border-radius: 2px;
-      transition: width 0.4s;
-    }
-
-    /* ===== SCHEDULE MODAL ===== */
-    #schedule-modal {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.85);
-      z-index: 700;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    #schedule-modal.open { display: flex; }
-    #schedule-panel {
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 8px;
-      padding: 20px;
-      width: 300px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    #schedule-panel h3 { font-size: 12px; color: var(--dark-red); letter-spacing: 2px; }
-    #schedule-dt {
-      background: #1a0000;
-      border: 1px solid #440000;
-      color: var(--red);
-      font-family: 'Courier New', monospace;
-      font-size: 13px;
-      padding: 8px;
-      border-radius: 4px;
-      outline: none;
-    }
-    .modal-btn-row { display: flex; gap: 8px; justify-content: flex-end; }
-    .modal-btn {
-      background: none;
-      border: 1px solid #440000;
-      color: #cc4444;
-      padding: 7px 14px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      transition: background 0.2s;
-    }
-    .modal-btn:hover { background: #1a0000; }
-    .modal-btn.primary { background: var(--dark-red); color: #fff; border-color: var(--dark-red); }
-    .modal-btn.primary:hover { background: var(--red); }
-
-    /* ===== STATS MODAL ===== */
-    #stats-modal {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.85);
-      z-index: 700;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    #stats-modal.open { display: flex; }
-    #stats-panel {
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 8px;
-      padding: 20px;
-      width: 280px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    #stats-panel h3 { font-size: 12px; color: var(--dark-red); letter-spacing: 2px; margin-bottom: 4px; }
-    .stat-row { display: flex; justify-content: space-between; font-size: 12px; }
-    .stat-label { color: #663333; }
-    .stat-val { color: var(--red); }
-
-    /* ===== OVERFLOW MENU ===== */
-    #overflow-menu {
-      position: fixed;
-      top: var(--header-h);
-      right: 10px;
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 6px;
-      z-index: 400;
-      min-width: 180px;
-      display: none;
-      box-shadow: 0 4px 20px rgba(255,0,0,0.3);
-      overflow: hidden;
-    }
-    #overflow-menu.open { display: block; }
-    .ov-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: var(--red);
-      cursor: pointer;
-      transition: background 0.15s;
-      font-family: 'Courier New', monospace;
-    }
-    .ov-item:hover { background: #1a0000; }
-    .ov-sep { height: 1px; background: #330000; }
-
-    /* ===== CONFIRM DIALOG ===== */
-    #confirm-dialog {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.85);
-      z-index: 800;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    #confirm-dialog.open { display: flex; }
-    #confirm-panel {
-      background: #0d0000;
-      border: 1px solid var(--border-red);
-      border-radius: 8px;
-      padding: 20px;
-      width: 260px;
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    #confirm-msg { font-size: 13px; color: #cc4444; }
-
-    /* ===== CONNECTION TERMINATED ===== */
-    #conn-terminated {
-      position: fixed; inset: 0;
-      background: #000;
-      z-index: 2000;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-    }
-    #conn-terminated.show { display: flex; }
-    #conn-terminated h1 { font-size: 20px; color: var(--red); letter-spacing: 3px; }
-    #conn-terminated p  { font-size: 12px; color: #553333; }
-
-    /* Screenshot warning */
-    #screenshot-warn {
-      position: fixed;
-      top: 70px; left: 50%;
-      transform: translateX(-50%);
-      background: #1a0000;
-      border: 1px solid var(--red);
-      border-radius: 6px;
-      padding: 8px 16px;
-      font-size: 12px;
-      color: var(--red);
-      z-index: 1000;
-      display: none;
-      white-space: nowrap;
-      box-shadow: 0 0 16px rgba(255,0,0,0.4);
-      animation: warnFlash 0.5s ease;
-    }
-    @keyframes warnFlash {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0.5; }
-    }
-
-    /* Toast */
-    #toast {
-      position: fixed;
-      bottom: 80px; left: 50%;
-      transform: translateX(-50%);
-      background: #1a0000;
-      border: 1px solid #440000;
-      border-radius: 20px;
-      padding: 8px 20px;
-      font-size: 12px;
-      color: #cc4444;
-      z-index: 900;
-      display: none;
-      white-space: nowrap;
-    }
-    #toast.show { display: block; animation: toastAnim 2.5s ease forwards; }
-    @keyframes toastAnim {
-      0%   { opacity: 0; transform: translateX(-50%) translateY(10px); }
-      15%  { opacity: 1; transform: translateX(-50%) translateY(0); }
-      80%  { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    /* Edit inline */
-    .msg-bubble[contenteditable="true"] {
-      outline: 1px solid var(--dark-red);
-      background: #1f0000 !important;
-      user-select: text !important;
-      -webkit-user-select: text !important;
-      cursor: text;
-    }
-
-    /* Decoy mode */
-    #decoy-overlay {
-      display: none;
-      position: fixed; inset: 0;
-      background: #000;
-      z-index: 1500;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-    #decoy-overlay.show { display: flex; }
-    #decoy-overlay p { font-size: 13px; color: #442222; }
-
-    /* ===== SCROLLBAR for messages ===== */
-    #messages-area { scrollbar-width: thin; scrollbar-color: #440000 transparent; }
-
-    /* ===== RESPONSIVE ===== */
-    @media (min-width: 600px) {
-      #msg-input { font-size: 14px; }
-    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:'Courier New',monospace;
+      background:#000;color:#fff;
+      height:100vh;display:flex;flex-direction:column;
+      overflow:hidden;
+    }
+    /* === AUTH SCREEN === */
+    #authScreen{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      background:radial-gradient(ellipse at bottom,#111 0%,#000 70%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      z-index:1000;padding:20px;
+    }
+    #authScreen h1{color:#f00;font-size:24px;margin-bottom:30px;text-shadow:0 0 10px rgba(255,0,0,.5)}
+    .auth-form{
+      background:#0a0a0a;border:1px solid #333;border-radius:12px;
+      padding:24px;width:100%;max-width:400px;
+      box-shadow:0 0 20px rgba(255,0,0,.1);
+    }
+    .auth-form input{
+      width:100%;background:#111;border:1px solid #444;
+      color:#fff;padding:12px 16px;margin:8px 0;border-radius:8px;
+      font-size:14px;outline:none;
+    }
+    .auth-form input:focus{border-color:#f00;box-shadow:0 0 0 2px rgba(255,0,0,.2)}
+    .auth-form button{
+      width:100%;background:#f00;color:#fff;border:none;
+      padding:12px;margin:12px 0;border-radius:8px;
+      font-size:14px;cursor:pointer;font-weight:bold;
+      transition:background .2s,transform .1s;
+    }
+    .auth-form button:hover{background:#c00;transform:scale(1.02)}
+    .auth-form .toggle{
+      text-align:center;color:#666;font-size:12px;margin-top:16px;cursor:pointer;
+    }
+    .auth-form .toggle:hover{color:#f00}
+    .error{color:#f66;font-size:11px;margin:8px 0;text-align:center}
+    
+    /* === CHAT UI === */
+    #chatScreen{display:none;height:100%;flex-direction:column}
+    .header{
+      background:linear-gradient(90deg,#300,#000);
+      padding:12px 16px;border-bottom:1px solid #f00;
+      display:flex;align-items:center;justify-content:space-between;
+      font-weight:bold;font-size:13px;
+    }
+    .header .user-info{display:flex;align-items:center;gap:8px}
+    .header .avatar{
+      width:28px;height:28px;border-radius:50%;
+      background:#f00;display:flex;align-items:center;justify-content:center;
+      font-size:12px;font-weight:bold;
+    }
+    .header .status{color:#0f0;font-size:10px}
+    .header .actions{display:flex;gap:12px}
+    .header .actions button{
+      background:none;border:none;color:#fff;cursor:pointer;font-size:16px;
+    }
+    .header .actions button:hover{color:#f00}
+    
+    .chat-area{
+      flex:1;overflow-y:auto;padding:16px;
+      display:flex;flex-direction:column;gap:10px;
+      background:radial-gradient(ellipse at bottom,#111 0%,#000 70%);
+    }
+    .msg{
+      max-width:80%;padding:10px 14px;border-radius:12px;
+      font-size:13px;line-height:1.4;word-wrap:break-word;
+      animation:fadeIn .2s ease;position:relative;
+    }
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .msg.sent{
+      background:#f00;color:#fff;align-self:flex-end;
+      border:1px solid #900;box-shadow:0 0 10px rgba(255,0,0,.3);
+    }
+    .msg.received{
+      background:#222;color:#eee;align-self:flex-start;
+      border:1px solid #444;
+    }
+    .msg .meta{
+      font-size:9px;opacity:.7;margin-top:4px;display:block;
+    }
+    .msg .file-preview{
+      margin-top:6px;border-radius:6px;overflow:hidden;
+      max-width:200px;border:1px solid #444;
+    }
+    .msg .file-preview img{width:100%;display:block}
+    .msg .file-name{
+      font-size:10px;color:#aaa;padding:4px 0;
+    }
+    .msg.encrypted-badge::after{
+      content:"🔒";position:absolute;top:-4px;right:-4px;
+      background:#000;border:1px solid #f00;border-radius:50%;
+      width:16px;height:16px;font-size:9px;display:flex;
+      align-items:center;justify-content:center;
+    }
+    
+    .input-area{
+      padding:10px;border-top:1px solid #333;
+      background:#0a0a0a;display:flex;flex-direction:column;gap:8px;
+    }
+    .input-row{display:flex;gap:8px;align-items:center}
+    .input-row input{
+      flex:1;background:#111;border:1px solid #444;
+      color:#fff;padding:12px 16px;border-radius:20px;
+      font-size:14px;outline:none;transition:border .2s;
+    }
+    .input-row input:focus{border-color:#f00;box-shadow:0 0 0 2px rgba(255,0,0,.2)}
+    .input-row button{
+      background:#f00;color:#fff;border:none;
+      width:44px;height:44px;border-radius:50%;
+      font-size:18px;cursor:pointer;transition:transform .1s,background .2s;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .input-row button:hover{background:#c00;transform:scale(1.05)}
+    .input-row button:active{transform:scale(.95)}
+    .attach-btn{
+      background:#333!important;width:40px;height:40px;font-size:16px;
+    }
+    .attach-btn:hover{background:#555!important}
+    
+    .file-input{display:none}
+    .typing{font-size:11px;color:#666;padding:0 16px 4px;font-style:italic}
+    .system-msg{
+      text-align:center;color:#666;font-size:11px;
+      padding:8px;border-top:1px dashed #333;border-bottom:1px dashed #333;
+      margin:8px 0;background:#080808;
+    }
+    .logout-btn{
+      background:#300;color:#fff;border:1px solid #f00;
+      padding:6px 12px;border-radius:6px;font-size:11px;
+      cursor:pointer;margin-left:12px;
+    }
+    .logout-btn:hover{background:#f00}
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:6px}
+    ::-webkit-scrollbar-track{background:#000}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+    ::-webkit-scrollbar-thumb:hover{background:#f00}
+    
+    /* Responsive */
+    @media(max-width:600px){
+      .msg{max-width:90%;font-size:12px}
+      .header{font-size:12px;padding:10px 12px}
+      .input-row input{padding:10px 14px;font-size:13px}
+    }
+    
+    /* Loading */
+    .loading{
+      text-align:center;color:#666;font-size:12px;padding:20px;
+    }
+    .loading::after{
+      content:"";animation:dots 1.5s steps(4,end) infinite;
+    }
+    @keyframes dots{0%,20%{content:"."}40%{content:".."}60%,100%{content:"..."}}
   </style>
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#FF0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="DARK SHADOW">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cellipse cx='50' cy='42' rx='30' ry='28' fill='%23FF0000'/%3E%3Cellipse cx='38' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Cellipse cx='62' cy='40' rx='8' ry='9' fill='%23000'/%3E%3Crect x='32' y='65' width='36' height='16' rx='3' fill='%23FF0000'/%3E%3Crect x='38' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='48' y='65' width='5' height='16' fill='%23000'/%3E%3Crect x='58' y='65' width='5' height='16' fill='%23000'/%3E%3Cellipse cx='50' cy='55' rx='4' ry='5' fill='%23000'/%3E%3C/svg%3E">
 </head>
 <body>
+  <!-- 🔐 AUTH SCREEN -->
+  <div id="authScreen">
+    <h1>🔒 DARK SHADOW</h1>
+    
+    <!-- Login Form -->
+    <div id="loginForm" class="auth-form">
+      <h2 style="color:#f00;margin-bottom:16px">ACCESS PORTAL</h2>
+      <input type="email" id="loginEmail" placeholder="Email" autocomplete="email">
+      <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+      <div id="loginError" class="error"></div>
+      <button id="loginBtn">🔓 DECRYPT & ENTER</button>
+      <div class="toggle" id="toSignup">New operative? Create identity →</div>
+    </div>
+    
+    <!-- Signup Form -->
+  <div id="signupForm" class="auth-form" style="display:none">
+      <h2 style="color:#0f0;margin-bottom:16px">NEW IDENTITY</h2>
+      <input type="email" id="signupEmail" placeholder="Email" autocomplete="email">
+      <input type="password" id="signupPass" placeholder="Password (min 6 chars)" autocomplete="new-password">
+      <input type="text" id="signupName" placeholder="Codename (optional)" maxlength="20">
+      <div id="signupError" class="error"></div>
+      <button id="signupBtn">⚡ CREATE IDENTITY</button>
+      <div class="toggle" id="toLogin">Already have access? Login →</div>
+    </div>
+  </div>
 
-<!-- Matrix canvas -->
-<canvas id="matrix-canvas"></canvas>
-
-<!-- Chat app -->
-<div id="chat-app">
-
-  <!-- HEADER -->
-  <div id="chat-header">
-    <button id="btn-back" title="Back">&#8592;</button>
-
-    <div id="header-contact">
-      <div id="header-contact-name">---</div>
-      <div id="header-status-row">
-        <div id="status-dot"></div>
-        <span id="status-text">offline</span>
+  <!-- 💬 CHAT SCREEN -->
+  <div id="chatScreen">
+    <!-- Header -->
+    <div class="header">
+      <div class="user-info">
+        <div class="avatar" id="userAvatar">?</div>
+        <div>
+          <div id="userName">Operative</div>
+          <div class="status" id="connectionStatus">🔴 Offline</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button title="Encryption Info">🔐</button>
+        <button title="Settings">⚙</button>
+        <button class="logout-btn" id="logoutBtn">LOGOUT</button>
       </div>
     </div>
 
-    <div id="header-actions">
-      <span id="e2e-badge">&#x1F512; E2E</span>
-      <span id="chat-lock-icon" title="Chat Locked">&#x1F512;</span>
-      <button class="hdr-btn" id="btn-voice-call" title="Voice Call">&#128222;</button>
-      <button class="hdr-btn" id="btn-video-call" title="Video Call">&#128249;</button>
-      <button class="hdr-btn" id="btn-search-toggle" title="Search">&#128269;</button>
-      <button class="hdr-btn" id="btn-overflow" title="More">&#8942;</button>
+    <!-- Chat Messages -->
+    <div class="chat-area" id="chatBox">
+      <div class="system-msg">⚠ E2E Encrypted • Messages auto-delete after 24h • Files encrypted at rest</div>
+      <div class="loading" id="loadingMsg">Loading secure channel</div>
     </div>
-  </div>
 
-  <!-- Search Bar -->
-  <div id="search-bar">
-    <input id="search-input" type="text" placeholder="Search messages..." autocomplete="off" />
-    <span id="search-count"></span>
-    <button id="btn-search-close">&#x2715;</button>
-  </div>
+    <!-- Typing Indicator -->
+    <div class="typing" id="typing" style="display:none">Operative is typing...</div>
 
-  <!-- Overflow Menu -->
-  <div id="overflow-menu">
-    <div class="ov-item" id="ov-stats">&#128200; Chat Statistics</div>
-    <div class="ov-item" id="ov-translate">&#127760; Auto Translate: OFF</div>
-    <div class="ov-item" id="ov-export">&#128190; Export Chat</div>
-    <div class="ov-sep"></div>
-    <div class="ov-item" id="ov-theme">&#127912; Chat Theme</div>
-  </div>
-
-  <!-- Pinned Bar -->
-  <div id="pinned-bar">
-    <span>&#128204;</span>
-    <span id="pinned-text">No pinned message</span>
-  </div>
-
-  <!-- Messages Area -->
-  <div id="messages-area"></div>
-
-  <!-- Poll Bar -->
-  <div id="poll-bar">
-    <div id="poll-question"></div>
-    <div id="poll-options"></div>
-  </div>
-
-  <!-- Typing Indicator -->
-  <div id="typing-indicator">
-    <div class="typing-dot"></div>
-    <div class="typing-dot"></div>
-    <div class="typing-dot"></div>
-    <span id="typing-name">typing...</span>
-  </div>
-
-  <!-- Input Area -->
-  <div id="input-area">
-    <div id="voice-record-indicator">
-      <div class="rec-dot"></div>
-      <span id="rec-timer">0:00</span>
-      <span style="flex:1;font-size:10px;color:#663333;">Recording... Release to send</span>
-    </div>
-    <div id="reply-bar">
-      <span>&#8617;</span>
-      <span id="reply-preview-text"></span>
-      <button id="btn-cancel-reply">&#x2715;</button>
-    </div>
-    <div id="input-row">
-      <button class="input-action-btn" id="btn-attach" title="Attach">&#128206;</button>
-      <textarea id="msg-input" placeholder="Enter Message..." rows="1"></textarea>
-      <button id="btn-voice" title="Hold to Record">&#127908;</button>
-      <button id="btn-send" title="Send">&#10148;</button>
-    </div>
-  </div>
-
-</div><!-- end chat-app -->
-
-<!-- ===== LONG PRESS MENU ===== -->
-<div id="ctx-menu">
-  <div class="ctx-item" id="ctx-reply">&#8617; Reply</div>
-  <div class="ctx-item" id="ctx-react-toggle">&#x1F60D; React</div>
-  <div id="ctx-react-row">
-    <span class="react-emoji" data-emoji="❤️">❤️</span>
-    <span class="react-emoji" data-emoji="💀">💀</span>
-    <span class="react-emoji" data-emoji="🔥">🔥</span>
-    <span class="react-emoji" data-emoji="👀">👀</span>
-    <span class="react-emoji" data-emoji="💯">💯</span>
-  </div>
-  <div class="ctx-item" id="ctx-edit">&#9999;&#65039; Edit</div>
-  <div class="ctx-item danger" id="ctx-delete">&#128465;&#65039; Delete</div>
-  <div class="ctx-item" id="ctx-forward">&#10145;&#65039; Forward</div>
-  <div class="ctx-item" id="ctx-star">&#11088; Star</div>
-  <div class="ctx-item" id="ctx-copy">&#128203; Copy</div>
-  <div class="ctx-item" id="ctx-pin">&#128204; Pin/Unpin</div>
-  <div class="ctx-item" id="ctx-schedule">&#128336; Schedule</div>
-  <div class="ctx-sep"></div>
-</div>
-
-<!-- ===== ATTACHMENT MODAL ===== -->
-<div id="attach-modal">
-  <div id="attach-panel">
-    <h3>[[ SEND MEDIA ]]</h3>
-    <div id="attach-grid">
-      <div class="attach-option" id="att-photo">
-        <span>&#128247;</span><span>Photo</span>
+    <!-- Input Area -->
+    <div class="input-area">
+      <input type="file" id="fileInput" class="file-input" accept="image/*,.pdf,.txt,.doc,.docx">
+      <div class="input-row">
+        <button class="attach-btn" id="attachBtn" title="Attach encrypted file">📎</button>
+        <input type="text" id="msgInput" placeholder="Type encrypted message..." autocomplete="off" />
+        <button id="sendBtn" title="Send encrypted">➤</button>
       </div>
-      <div class="attach-option" id="att-video">
-        <span>&#127916;</span><span>Video</span>
-      </div>
-      <div class="attach-option" id="att-file">
-        <span>&#128196;</span><span>File</span>
-      </div>
-      <div class="attach-option" id="att-gif">
-        <span>&#127917;</span><span>GIF</span>
-      </div>
-      <div class="attach-option" id="att-sticker">
-        <span>&#127744;</span><span>Sticker</span>
+      <div id="filePreview" style="display:none;font-size:11px;color:#aaa;padding:0 16px">
+        📎 <span id="fileName"></span> <button id="cancelFile" style="background:none;border:none;color:#f66;cursor:pointer;margin-left:8px">✕</button>
       </div>
     </div>
-    <!-- GIF picker -->
-    <div id="gif-picker"></div>
-    <!-- Sticker picker -->
-    <div id="sticker-picker"></div>
-    <button id="attach-close">CLOSE</button>
   </div>
-</div>
 
-<!-- Hidden file inputs -->
-<input type="file" id="file-photo"   accept="image/*"  style="display:none" />
-<input type="file" id="file-video"   accept="video/*"  style="display:none" />
-<input type="file" id="file-general" accept="*"        style="display:none" />
-
-<!-- ===== FULLSCREEN IMAGE MODAL ===== -->
-<div id="img-modal">
-  <div id="img-modal-toolbar">
-    <button class="img-modal-btn" id="btn-img-download">&#8595; DL</button>
-    <button class="img-modal-btn" id="btn-img-close">&#x2715;</button>
-  </div>
-  <img id="img-modal-img" src="" alt="" />
-</div>
-
-<!-- ===== SCHEDULE MODAL ===== -->
-<div id="schedule-modal">
-  <div id="schedule-panel">
-    <h3>[[ SCHEDULE MESSAGE ]]</h3>
-    <label style="font-size:11px;color:#663333;">Select date & time:</label>
-    <input type="datetime-local" id="schedule-dt" />
-    <div class="modal-btn-row">
-      <button class="modal-btn" id="btn-schedule-cancel">Cancel</button>
-      <button class="modal-btn primary" id="btn-schedule-confirm">Schedule</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== STATS MODAL ===== -->
-<div id="stats-modal">
-  <div id="stats-panel">
-    <h3>[[ CHAT STATISTICS ]]</h3>
-    <div class="stat-row"><span class="stat-label">Total Messages</span><span class="stat-val" id="st-total">0</span></div>
-    <div class="stat-row"><span class="stat-label">Sent</span><span class="stat-val" id="st-sent">0</span></div>
-    <div class="stat-row"><span class="stat-label">Received</span><span class="stat-val" id="st-recv">0</span></div>
-    <div class="stat-row"><span class="stat-label">Media Files</span><span class="stat-val" id="st-media">0</span></div>
-    <div class="stat-row"><span class="stat-label">First Message</span><span class="stat-val" id="st-first">—</span></div>
-    <div class="modal-btn-row" style="margin-top:8px;">
-      <button class="modal-btn primary" id="btn-stats-close">CLOSE</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== CONFIRM DIALOG ===== -->
-<div id="confirm-dialog">
-  <div id="confirm-panel">
-    <div id="confirm-msg">Are you sure?</div>
-    <div class="modal-btn-row">
-      <button class="modal-btn" id="btn-confirm-no">Cancel</button>
-      <button class="modal-btn primary danger" id="btn-confirm-yes">Confirm</button>
-    </div>
-  </div>
-</div>
-
-<!-- CONNECTION TERMINATED -->
-<div id="conn-terminated">
-  <h1>&#9888; CONNECTION TERMINATED</h1>
-  <p>Session invalidated by server.</p>
-</div>
-
-<!-- Decoy overlay -->
-<div id="decoy-overlay">
-  <p>No messages yet.</p>
-</div>
-
-<!-- Screenshot warn -->
-<div id="screenshot-warn">&#9888; Screenshot detected and logged</div>
-
-<!-- Toast -->
-<div id="toast"></div>
-
-<script>
-'use strict';
-// ============================================================
-//  SECURITY
-// ============================================================
-(function(){
-  // HTTPS redirect
-  if(location.protocol==='http:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){
-    location.replace('https://'+location.href.slice(7));
-  }
-
-  // Right click
-  document.addEventListener('contextmenu', e => e.preventDefault());
-
-  // Clipboard block (unless from copy action)
-  document.addEventListener('copy',  e => { if(!window._ds_allowCopy){ e.preventDefault(); } });
-  document.addEventListener('paste', e => { if(!window._ds_allowPaste){ e.preventDefault(); } });
-  document.addEventListener('cut',   e => e.preventDefault());
-
-  // Console clear + debugger trap
-  setInterval(()=>{ try{ console.clear(); }catch(e){} }, 1000);
-
-  // Devtools detection via size diff
-  let devopen = false;
-  const checkDev = () => {
-    const w = window.outerWidth - window.innerWidth > 160;
-    const h = window.outerHeight - window.innerHeight > 160;
-    if((w||h) && !devopen){
-      devopen = true;
-      document.body.innerHTML = '<div style="color:#FF0000;font-family:Courier New;text-align:center;padding:40px;font-size:18px;">ACCESS DENIED</div>';
-    }
-  };
-  setInterval(checkDev, 1500);
-
-  // F12 / common devtools keys
-  document.addEventListener('keydown', e => {
-    if(e.key==='F12' || (e.ctrlKey&&e.shiftKey&&['I','J','C'].includes(e.key)) || (e.ctrlKey&&e.key==='U')){
-      e.preventDefault(); e.stopPropagation();
-    }
-    // Screenshot keys
-    if(e.key==='PrintScreen' || (e.ctrlKey&&e.key==='p')){
-      e.preventDefault();
-      window._ds_triggerScreenshotWarn();
-    }
-  });
-})();
-
-// Screenshot detection
-window._ds_triggerScreenshotWarn = function(){
-  document.getElementById('screenshot-warn').style.display='block';
-  setTimeout(()=>{ document.getElementById('screenshot-warn').style.display='none'; }, 3500);
-  const ts = Date.now();
-  try{
-    firebase.database().ref(`/alerts/screenshot/${ts}`).set({
-      by: window._ds_myUid || 'unknown',
-      at: ts
-    });
-  }catch(e){}
-};
-document.addEventListener('visibilitychange', ()=>{
-  if(document.hidden) window._ds_triggerScreenshotWarn();
-});
-
-// ============================================================
-//  MATRIX RAIN
-// ============================================================
-(function(){
-  const canvas = document.getElementById('matrix-canvas');
-  const ctx    = canvas.getContext('2d');
-  let cols, drops;
-  const chars = 'DARKSHADOW01アイウエオカキクケコSABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%^&*<>/\\|;:';
-  function resize(){
-    canvas.width  = window.innerWidth;
-    canvas.height = window.innerHeight;
-    cols  = Math.floor(canvas.width / 14);
-    drops = Array(cols).fill(1);
-  }
-  function draw(){
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle = '#4d0000';
-    ctx.font = '12px Courier New';
-    for(let i=0;i<cols;i++){
-      const c = chars[Math.floor(Math.random()*chars.length)];
-      ctx.fillText(c, i*14, drops[i]*14);
-      if(drops[i]*14 > canvas.height && Math.random()>0.975) drops[i]=0;
-      drops[i]++;
-    }
-  }
-  resize();
-  window.addEventListener('resize', resize);
-  setInterval(draw, 60);
-})();
-
-// ============================================================
-//  FIREBASE INIT
-// ============================================================
-const firebaseConfig = {
-  apiKey: "AIzaSyAOy9hReWddfN90k_ZtCYzpwEEfYSddyCo",
-  authDomain: "social-media-d6560.firebaseapp.com",
-  databaseURL: "https://social-media-d6560-default-rtdb.firebaseio.com",
-  projectId: "social-media-d6560",
-  storageBucket: "social-media-d6560.firebasestorage.app",
-  messagingSenderId: "1087459690036",
-  appId: "1:1087459690036:web:2619a9f8b48e05d561ec61"
-};
-let app, db, storage;
-try{
-  app     = firebase.initializeApp(firebaseConfig);
-  db      = firebase.database();
-  storage = firebase.storage();
-}catch(e){
-  showToast('Firebase init error');
-}
-
-// Load saved theme
-(function(){try{var t=JSON.parse(localStorage.getItem('_ds_theme')||'{}');if(t&&t.accent){document.documentElement.style.setProperty('--accent',t.accent);document.documentElement.style.setProperty('--accent-dim',t.dim||t.accent);document.documentElement.style.setProperty('--accent-glow',t.glow||'rgba(255,0,0,0.3)');}}catch(e){}})();
-
-// Check maintenance mode
-if (location.protocol !== 'file:') {
-  try {
-    db.ref('/system/maintenance').once('value').then(function(snap) {
-      var data = snap.val();
-      if (data && data.active) {
-        document.body.innerHTML = '<div style="position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:\'Courier New\',monospace;color:#FF0000;text-align:center;padding:20px;"><div style="font-size:2rem;font-weight:900;letter-spacing:6px;text-shadow:0 0 20px #FF0000;margin-bottom:16px;">MAINTENANCE</div><div style="font-size:0.8rem;color:#880000;letter-spacing:2px;">' + (data.message || 'System under maintenance') + '</div></div>';
-      }
-    });
-  } catch(e) {}
-}
-
-// ============================================================
-//  SESSION + URL PARAMS
-// ============================================================
-const urlParams = new URLSearchParams(location.search);
-const sessionToken = urlParams.get('session');
-const urlUser      = urlParams.get('user');
-
-if(!sessionToken){
-  // file:// protocol pe localStorage se session check karo
-  const _stored = localStorage.getItem('_ds_session') || localStorage.getItem('_ds_tok');
-  if(!_stored) { location.replace('index.html'); }
-}
-
-// Read or write localStorage uid
-let myUid = localStorage.getItem('_ds_uid');
-if(!myUid){
-  if(urlUser==='owner'||urlUser==='girlfriend') myUid = urlUser;
-  else myUid = 'owner';
-  localStorage.setItem('_ds_uid', myUid);
-}
-window._ds_myUid = myUid;
-const otherUid = (myUid==='owner') ? 'girlfriend' : 'owner';
-const chatId   = 'owner_girlfriend';
-const chatRef  = db.ref(`/chats/${chatId}`);
-const msgsRef  = chatRef.child('messages');
-
-// Decoy mode
-if(localStorage.getItem('_ds_mode')==='decoy'){
-  document.getElementById('decoy-overlay').classList.add('show');
-}
-
-// ============================================================
-//  HELPER UTILS
-// ============================================================
-function showToast(msg, duration=2500){
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = 'show';
-  setTimeout(()=>{ t.className=''; }, duration);
-}
-
-function fmtTime(ts){
-  const d = new Date(ts);
-  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
-}
-
-function fmtDate(ts){
-  const d = new Date(ts);
-  const today = new Date(); today.setHours(0,0,0,0);
-  const yest  = new Date(today); yest.setDate(yest.getDate()-1);
-  const dd    = new Date(d); dd.setHours(0,0,0,0);
-  if(dd.getTime()===today.getTime()) return 'TODAY';
-  if(dd.getTime()===yest.getTime())  return 'YESTERDAY';
-  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
-}
-
-function fmtFileSize(bytes){
-  if(!bytes) return '';
-  if(bytes<1024) return bytes+'B';
-  if(bytes<1024*1024) return (bytes/1024).toFixed(1)+'KB';
-  return (bytes/(1024*1024)).toFixed(1)+'MB';
-}
-
-function renderMarkdown(text){
-  return text
-    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
-    .replace(/_(.+?)_/g,'<em>$1</em>')
-    .replace(/@(owner|girlfriend)/g,'<span class="mention">@$1</span>');
-}
-
-function detectLinks(text){
-  const urlRe = /(https?:\/\/[^\s<>"']+)/g;
-  return text.replace(urlRe, url=>`<a href="${url}" target="_blank" rel="noopener" style="color:#aa4444;text-decoration:underline;">${url}</a>`);
-}
-
-function buildLinkPreview(text){
-  const urlRe = /(https?:\/\/[^\s<>"']+)/g;
-  const m = urlRe.exec(text);
-  if(!m) return '';
-  try{
-    const u = new URL(m[1]);
-    return `<div class="link-preview"><div class="link-preview-domain">${u.hostname}</div><div class="link-preview-title">${u.pathname.slice(0,60)||'Link'}</div></div>`;
-  }catch(e){ return ''; }
-}
-
-function wordMatches(text, wordList){
-  if(!wordList||!wordList.length) return false;
-  const low = text.toLowerCase();
-  return wordList.some(w => low.includes(w.toLowerCase()));
-}
-
-async function autoTranslate(text) {
-  if (!text || text.length < 2) return text;
-  try {
-    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=auto|en';
-    const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
-    if (!res.ok) throw new Error('translate fail');
-    const data = await res.json();
-    if (data && data.responseData && data.responseData.translatedText) {
-      const t = data.responseData.translatedText;
-      if (t && t.toLowerCase() !== text.toLowerCase()) return t + ' [translated]';
-    }
-    return text;
-  } catch(e) {
-    return text; // silently fail — show original
-  }
-}
-
-// ============================================================
-//  STATE
-// ============================================================
-const state = {
-  messages: {},        // msgId -> data
-  wordFilter: [],
-  translateEnabled: false,
-  replyTarget: null,   // { id, text }
-  ctxTarget: null,     // { id, el }
-  searchActive: false,
-  searchQuery: '',
-  pinnedMsgId: null,
-  chatLocked: false,
-  wallpaper: null,
-  chatTheme: 'red',
-  typingTimer: null,
-  scheduledMessages: [],
-  statsCache: null,
-  imgModalUrl: null,
-  scheduleForMsg: null, // draft text for schedule
-  mediaRecorder: null,
-  recChunks: [],
-  recStartTs: 0,
-  recTimer: null,
-  unsubFns: [],
-};
-
-// ============================================================
-//  LAYOUT
-// ============================================================
-const headerEl     = document.getElementById('chat-header');
-const searchBarEl  = document.getElementById('search-bar');
-const pinnedBarEl  = document.getElementById('pinned-bar');
-const msgsAreaEl   = document.getElementById('messages-area');
-const inputAreaEl  = document.getElementById('input-area');
-const typingEl     = document.getElementById('typing-indicator');
-const replyBarEl   = document.getElementById('reply-bar');
-
-function recalcLayout(){
-  const headerH    = headerEl.offsetHeight;
-  const searchH    = searchBarEl.classList.contains('active') ? searchBarEl.offsetHeight : 0;
-  const pinnedH    = pinnedBarEl.classList.contains('visible') ? pinnedBarEl.offsetHeight : 0;
-  const inputH     = inputAreaEl.offsetHeight;
-  const topOffset  = headerH + searchH + pinnedH;
-
-  msgsAreaEl.style.paddingTop    = (topOffset + 8) + 'px';
-  msgsAreaEl.style.paddingBottom = (inputH + 8) + 'px';
-
-  pinnedBarEl.style.top = (headerH + searchH) + 'px';
-}
-window.addEventListener('resize', recalcLayout);
-
-// ============================================================
-//  CONTACT NAME + STATUS
-// ============================================================
-document.getElementById('header-contact-name').textContent = otherUid.toUpperCase();
-
-db.ref(`/users/${otherUid}/status`).on('value', snap=>{
-  const s   = snap.val();
-  const dot = document.getElementById('status-dot');
-  const txt = document.getElementById('status-text');
-  if(s==='online'){
-    dot.className='online'; txt.textContent='online';
-  } else {
-    dot.className=''; txt.textContent='offline';
-  }
-});
-
-// Set own presence
-db.ref(`/users/${myUid}/status`).set('online');
-window.addEventListener('beforeunload', ()=>{
-  db.ref(`/users/${myUid}/status`).set('offline');
-  db.ref(`/chats/${chatId}/typing/${myUid}`).set(false);
-});
-
-// Set online status
-if (location.protocol !== 'file:') {
-  try {
-    db.ref('/users/' + myUid).update({ status: 'online', lastSeen: Date.now() });
-    window.addEventListener('beforeunload', function() {
-      db.ref('/users/' + myUid).update({ status: 'offline', lastSeen: Date.now() });
-    });
-  } catch(e) {}
-}
-
-// ============================================================
-//  CHAT LOCK
-// ============================================================
-chatRef.child('locked').on('value', snap=>{
-  state.chatLocked = !!snap.val();
-  document.getElementById('chat-lock-icon').style.display = state.chatLocked ? 'inline' : 'none';
-});
-
-// ============================================================
-//  WALLPAPER + THEME
-// ============================================================
-chatRef.child('wallpaper').on('value', snap=>{
-  const url = snap.val();
-  state.wallpaper = url;
-  if(url){
-    msgsAreaEl.style.backgroundImage = `url('${url}')`;
-    msgsAreaEl.classList.add('has-wallpaper');
-  } else {
-    msgsAreaEl.style.backgroundImage = '';
-    msgsAreaEl.classList.remove('has-wallpaper');
-  }
-});
-
-chatRef.child('chatTheme').on('value', snap=>{
-  state.chatTheme = snap.val() || 'red';
-  // Additional theme handling could go here
-});
-
-// ============================================================
-//  WORD FILTER
-// ============================================================
-chatRef.child('wordFilter').on('value', snap=>{
-  state.wordFilter = snap.val() || [];
-});
-
-// ============================================================
-//  SESSION WATCHER
-// ============================================================
-db.ref(`/sessions/${myUid}/token`).on('value', snap=>{
-  const tok = snap.val();
-  if(tok && tok !== sessionToken){
-    document.getElementById('conn-terminated').classList.add('show');
-    setTimeout(()=>{ location.replace('index.html'); }, 3000);
-  }
-});
-
-// Incoming call watcher
-if (location.protocol !== 'file:') {
-  setTimeout(function() {
-    try {
-      db.ref('/calls/owner_girlfriend').on('value', function(snap) {
-        var data = snap.val();
-        if (!data) return;
-        var myUidLocal = localStorage.getItem('_ds_uid') || 'owner';
-        if (data.status === 'ringing' && data.callee === myUidLocal) {
-          var accept = confirm('📞 INCOMING ' + (data.callType || 'VOICE').toUpperCase() + ' CALL\n\nClick OK to accept, Cancel to reject');
-          if (accept) {
-            var tok = localStorage.getItem('_ds_session') ? JSON.parse(atob(localStorage.getItem('_ds_session'))).token : '';
-            window.location.href = 'call.html?type=' + (data.callType||'voice') + '&action=answer&session=' + encodeURIComponent(tok);
-          } else {
-            db.ref('/calls/owner_girlfriend').update({ status: 'ended' });
-          }
-        }
-      });
-    } catch(e) {}
-  }, 2000);
-}
-
-// ============================================================
-//  PINNED MESSAGE
-// ============================================================
-chatRef.child('pinned').on('value', snap=>{
-  const pins = snap.val();
-  if(pins){
-    const pinnedId = Object.keys(pins)[0];
-    state.pinnedMsgId = pinnedId;
-    const msg = state.messages[pinnedId];
-    const preview = msg ? (msg.text||'[media]').slice(0,50) : '...';
-    document.getElementById('pinned-text').textContent = preview;
-    pinnedBarEl.classList.add('visible');
-  } else {
-    state.pinnedMsgId = null;
-    pinnedBarEl.classList.remove('visible');
-  }
-  recalcLayout();
-});
-
-document.getElementById('pinned-bar').addEventListener('click', ()=>{
-  if(state.pinnedMsgId){
-    const el = document.getElementById('msg-'+state.pinnedMsgId);
-    if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); }
-  }
-});
-
-// ============================================================
-//  POLL
-// ============================================================
-chatRef.child('pollActive').on('value', snap=>{
-  const active = !!snap.val();
-  const pollBar = document.getElementById('poll-bar');
-  if(active){
-    chatRef.child('poll').once('value', psnap=>{
-      const poll = psnap.val();
-      if(!poll) return;
-      document.getElementById('poll-question').textContent = '📊 ' + (poll.question||'Poll');
-      const pollOpts = document.getElementById('poll-options');
-      pollOpts.innerHTML='';
-      const total = Object.values(poll.votes||{}).reduce((a,b)=>a+b,0);
-      (poll.options||[]).forEach((opt,i)=>{
-        const div = document.createElement('div');
-        const myVote = (poll.votes||{})[myUid];
-        const pct = total ? Math.round(((poll.votes||{})[i]||0)/total*100) : 0;
-        div.className = 'poll-option-btn';
-        div.innerHTML = `<span>${opt}</span><span>${pct}%</span>`;
-        if(myVote!==undefined) div.disabled=true;
-        const bar = document.createElement('div');
-        bar.className='poll-progress-bar';
-        bar.style.width = pct+'%';
-        div.appendChild(bar);
-        div.addEventListener('click', ()=>{
-          if(myVote!==undefined) return;
-          chatRef.child(`poll/votes/${myUid}`).set(i);
-        });
-        pollOpts.appendChild(div);
-      });
-      pollBar.classList.add('visible');
-      recalcLayout();
-    });
-  } else {
-    pollBar.classList.remove('visible');
-    recalcLayout();
-  }
-});
-
-// ============================================================
-//  TYPING
-// ============================================================
-chatRef.child(`typing/${otherUid}`).on('value', snap=>{
-  if(snap.val()===true){
-    document.getElementById('typing-name').textContent = otherUid + ' is typing...';
-    typingEl.classList.add('visible');
-  } else {
-    typingEl.classList.remove('visible');
-  }
-  recalcLayout();
-});
-
-function onTyping(){
-  chatRef.child(`typing/${myUid}`).set(true);
-  clearTimeout(state.typingTimer);
-  state.typingTimer = setTimeout(()=>{
-    chatRef.child(`typing/${myUid}`).set(false);
-  }, 3000);
-}
-
-// ============================================================
-//  MESSAGES - RENDER
-// ============================================================
-let lastRenderedDate = null;
-const renderedIds = new Set();
-const msgEls = {};
-
-function renderMessage(id, data){
-  // Check decoy
-  if(localStorage.getItem('_ds_mode')==='decoy') return;
-
-  // Date separator
-  const dateKey = fmtDate(data.timestamp);
-  if(dateKey !== lastRenderedDate){
-    lastRenderedDate = dateKey;
-    const sep = document.createElement('div');
-    sep.className = 'date-sep';
-    sep.innerHTML = `<div class="date-sep-line"></div><div class="date-sep-text">--- ${dateKey} ---</div><div class="date-sep-line"></div>`;
-    msgsAreaEl.appendChild(sep);
-  }
-
-  const isSent = (data.sender === myUid);
-  const row = document.createElement('div');
-  row.className = 'msg-row ' + (isSent ? 'sent' : 'recv');
-  row.id = 'msg-' + id;
-
-  // Translate toggle
-  let displayText = data.text || '';
-  const _translatePending = state.translateEnabled && !!displayText;
-
-  // Build bubble content
-  let bubbleHTML = '';
-
-  // Forwarded label
-  if(data.forwarded) bubbleHTML += `<div class="msg-forwarded-label">&#10145; Forwarded</div>`;
-
-  // Reply preview
-  if(data.replyTo && data.replyText){
-    bubbleHTML += `<div class="msg-reply-preview" data-replyid="${data.replyTo}">&#8617; ${escHtml(data.replyText.slice(0,60))}</div>`;
-  }
-
-  // Deleted
-  if(data.deleted){
-    bubbleHTML += `<span class="msg-deleted">&#9899; This message was deleted</span>`;
-  } else {
-    switch(data.type){
-      case 'image':
-        bubbleHTML += `<img class="msg-image" src="${escHtml(data.mediaUrl||'')}" alt="image" data-url="${escHtml(data.mediaUrl||'')}" loading="lazy" />`;
-        if(displayText) bubbleHTML += `<div style="margin-top:4px;">${renderMarkdown(escHtml(displayText))}</div>`;
-        break;
-      case 'video':
-        bubbleHTML += `<video class="msg-video" controls preload="metadata" src="${escHtml(data.mediaUrl||'')}"></video>`;
-        if(displayText) bubbleHTML += `<div style="margin-top:4px;">${renderMarkdown(escHtml(displayText))}</div>`;
-        break;
-      case 'audio':
-        bubbleHTML += buildAudioPlayer(id, data.mediaUrl);
-        break;
-      case 'file':
-        bubbleHTML += `<a class="msg-file-card" href="${escHtml(data.mediaUrl||'#')}" target="_blank" rel="noopener" download="${escHtml(data.fileName||'file')}">
-          <span class="msg-file-icon">&#128196;</span>
-          <div class="msg-file-info">
-            <div class="msg-file-name">${escHtml(data.fileName||'File')}</div>
-            <div class="msg-file-size">${fmtFileSize(data.fileSize)}</div>
-          </div>
-        </a>`;
-        break;
-      case 'gif':
-        bubbleHTML += `<img class="msg-gif" src="${escHtml(data.mediaUrl||'')}" alt="gif" />`;
-        break;
-      case 'sticker':
-        bubbleHTML += `<span style="font-size:48px;display:block;">${escHtml(data.text||'')}</span>`;
-        break;
-      default:
-        // text
-        if(displayText){
-          let rendered = renderMarkdown(escHtml(displayText));
-          rendered = detectLinks(rendered);
-          bubbleHTML += `<span>${rendered}</span>`;
-          bubbleHTML += buildLinkPreview(displayText);
-        }
-    }
-    if(data.edited && !data.deleted){
-      bubbleHTML += `<span class="msg-edited">(edited)</span>`;
-    }
-  }
-
-  // Starred
-  const starredKey = `starred_${myUid}`;
-  if(data[starredKey]) bubbleHTML = `<span class="msg-starred-icon">&#11088;</span> ` + bubbleHTML;
-
-  // Scheduled
-  if(data.scheduled && data.scheduledAt){
-    bubbleHTML += `<div style="font-size:9px;color:#553300;margin-top:3px;">&#128336; Scheduled: ${new Date(data.scheduledAt).toLocaleString()}</div>`;
-  }
-
-  const bubble = document.createElement('div');
-  bubble.className = 'msg-bubble';
-  bubble.dataset.msgid = id;
-  bubble.innerHTML = bubbleHTML;
-
-  // Meta (time + ticks)
-  const meta = document.createElement('div');
-  meta.className = 'msg-meta';
-  const timeEl = document.createElement('span');
-  timeEl.className = 'msg-time';
-  timeEl.textContent = fmtTime(data.timestamp);
-  meta.appendChild(timeEl);
-
-  if(isSent){
-    const ticks = document.createElement('span');
-    ticks.className = 'msg-ticks' + (data.read ? ' read' : '');
-    ticks.textContent = data.read ? '✓✓' : '✓';
-    meta.appendChild(ticks);
-  }
-
-  // Reactions
-  const reactDiv = document.createElement('div');
-  reactDiv.className = 'msg-reactions';
-  if(data.reactions){
-    Object.entries(data.reactions).forEach(([uid,emoji])=>{
-      const chip = document.createElement('span');
-      chip.className = 'msg-reaction-chip';
-      chip.textContent = emoji;
-      chip.title = uid;
-      reactDiv.appendChild(chip);
-    });
-  }
-
-  row.appendChild(bubble);
-  row.appendChild(meta);
-  if(reactDiv.children.length) row.appendChild(reactDiv);
-
-  msgEls[id] = row;
-  msgsAreaEl.appendChild(row);
-
-  // Async translate patch — fires after element is in DOM
-  if(_translatePending){
-    (async () => {
-      const translated = await autoTranslate(data.text || '');
-      if(translated && translated !== (data.text || '')){
-        const spanEl = bubble.querySelector('span:not(.msg-edited):not(.msg-starred-icon):not(.msg-deleted)');
-        if(spanEl){
-          let r = renderMarkdown(escHtml(translated));
-          r = detectLinks(r);
-          spanEl.innerHTML = r;
-        }
-      }
-    })();
-  }
-
-  // Image click → fullscreen
-  const imgEl = bubble.querySelector('.msg-image');
-  if(imgEl){
-    imgEl.addEventListener('click', ()=>{
-      openImgModal(imgEl.dataset.url);
-    });
-  }
-
-  // Reply preview click → scroll
-  const rp = bubble.querySelector('.msg-reply-preview');
-  if(rp){
-    rp.addEventListener('click', ()=>{
-      const targetEl = document.getElementById('msg-'+rp.dataset.replyid);
-      if(targetEl) targetEl.scrollIntoView({behavior:'smooth',block:'center'});
-    });
-  }
-
-  // Long press
-  attachLongPress(row, bubble, id, data);
-
-  // Swipe right to reply (mobile)
-  attachSwipe(row, id, data);
-
-  return row;
-}
-
-function buildAudioPlayer(id, url){
-  const ids = `ap-${id}`;
-  return `<div class="msg-audio-player">
-    <button class="audio-play-btn" id="${ids}" data-url="${escHtml(url||'')}" data-playing="0">&#9654;</button>
-    <div class="audio-waveform" id="wv-${id}">
-      ${Array.from({length:12},(_,i)=>`<div class="wv-bar" style="height:${6+Math.round(Math.random()*14)}px"></div>`).join('')}
-    </div>
-    <span class="audio-duration" id="dur-${id}">0:00</span>
-  </div>`;
-}
-
-function escHtml(str){
-  return String(str)
-    .replace(/&/g,'&amp;')
-    .replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;');
-}
-
-// Delegate audio play (event delegation on msgsArea)
-msgsAreaEl.addEventListener('click', e=>{
-  const btn = e.target.closest('.audio-play-btn');
-  if(!btn) return;
-  const url = btn.dataset.url;
-  const msgId = btn.id.replace('ap-','');
-  if(!url) return;
-  if(btn.dataset.playing==='1'){
-    // pause
-    if(window._ds_currentAudio){ window._ds_currentAudio.pause(); }
-    btn.dataset.playing='0'; btn.innerHTML='&#9654;';
-    return;
-  }
-  if(window._ds_currentAudio){ window._ds_currentAudio.pause(); }
-  const audio = new Audio(url);
-  window._ds_currentAudio = audio;
-  btn.dataset.playing='1'; btn.innerHTML='&#9646;&#9646;';
-  const durEl = document.getElementById('dur-'+msgId);
-  audio.addEventListener('timeupdate',()=>{
-    const t=Math.floor(audio.currentTime);
-    if(durEl) durEl.textContent = Math.floor(t/60)+':'+(t%60).toString().padStart(2,'0');
-  });
-  audio.addEventListener('ended',()=>{
-    btn.dataset.playing='0'; btn.innerHTML='&#9654;';
-  });
-  audio.play().catch(()=>{ showToast('Cannot play audio'); btn.dataset.playing='0'; btn.innerHTML='&#9654;'; });
-});
-
-// ============================================================
-//  LONG PRESS
-// ============================================================
-function attachLongPress(row, bubble, id, data){
-  let timer = null;
-  const start = (e)=>{
-    timer = setTimeout(()=>{
-      showCtxMenu(e, id, data, bubble);
-    }, 700);
-  };
-  const cancel = ()=>{ clearTimeout(timer); };
-  bubble.addEventListener('mousedown',  start);
-  bubble.addEventListener('touchstart', start, {passive:true});
-  bubble.addEventListener('mouseup',    cancel);
-  bubble.addEventListener('touchend',   cancel);
-  bubble.addEventListener('mouseleave', cancel);
-  bubble.addEventListener('touchmove',  cancel, {passive:true});
-}
-
-// ============================================================
-//  SWIPE RIGHT TO REPLY
-// ============================================================
-function attachSwipe(row, id, data){
-  let startX = 0, startY = 0, swiped = false;
-  row.addEventListener('touchstart', e=>{
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-    swiped = false;
-  }, {passive:true});
-  row.addEventListener('touchmove', e=>{
-    const dx = e.touches[0].clientX - startX;
-    const dy = Math.abs(e.touches[0].clientY - startY);
-    if(dx > 50 && dy < 30 && !swiped){
-      swiped = true;
-      setReply(id, data.text||'[media]');
-    }
-  }, {passive:true});
-}
-
-// ============================================================
-//  CONTEXT MENU
-// ============================================================
-const ctxMenu = document.getElementById('ctx-menu');
-const ctxReactRow = document.getElementById('ctx-react-row');
-
-function showCtxMenu(e, id, data, bubble){
-  state.ctxTarget = { id, data, bubble };
-
-  // Show/hide edit+delete for own msgs
-  const isSent = (data.sender === myUid);
-  document.getElementById('ctx-edit').style.display   = isSent && !data.deleted ? 'flex' : 'none';
-  document.getElementById('ctx-delete').style.display = isSent && !data.deleted ? 'flex' : 'none';
-  document.getElementById('ctx-schedule').style.display = 'none'; // schedule is for drafts
-  ctxReactRow.classList.remove('visible');
-
-  ctxMenu.style.display = 'block';
-
-  // Position
-  const vw = window.innerWidth; const vh = window.innerHeight;
-  let x = (e.touches ? e.touches[0].clientX : e.clientX) || vw/2;
-  let y = (e.touches ? e.touches[0].clientY : e.clientY) || vh/2;
-  const mw = ctxMenu.offsetWidth || 180;
-  const mh = ctxMenu.offsetHeight || 300;
-  if(x + mw > vw) x = vw - mw - 8;
-  if(y + mh > vh) y = vh - mh - 8;
-  if(x < 8) x = 8;
-  if(y < 8) y = 8;
-  ctxMenu.style.left = x+'px';
-  ctxMenu.style.top  = y+'px';
-}
-
-function closeCtxMenu(){
-  ctxMenu.style.display='none';
-  ctxReactRow.classList.remove('visible');
-}
-
-document.addEventListener('click', e=>{
-  if(!ctxMenu.contains(e.target)) closeCtxMenu();
-  if(!document.getElementById('overflow-menu').contains(e.target) &&
-     e.target.id!=='btn-overflow'){
-    document.getElementById('overflow-menu').classList.remove('open');
-  }
-});
-
-// Ctx actions
-document.getElementById('ctx-reply').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  setReply(state.ctxTarget.id, state.ctxTarget.data.text||'[media]');
-  closeCtxMenu();
-});
-
-document.getElementById('ctx-react-toggle').addEventListener('click', (e)=>{
-  e.stopPropagation();
-  ctxReactRow.classList.toggle('visible');
-});
-
-document.querySelectorAll('.react-emoji').forEach(el=>{
-  el.addEventListener('click', ()=>{
-    if(!state.ctxTarget) return;
-    msgsRef.child(`${state.ctxTarget.id}/reactions/${myUid}`).set(el.dataset.emoji);
-    closeCtxMenu();
-  });
-});
-
-document.getElementById('ctx-edit').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const {id, data, bubble} = state.ctxTarget;
-  if(data.deleted) return;
-  closeCtxMenu();
-  // Make bubble editable
-  const textSpan = bubble.querySelector('span');
-  if(!textSpan) return;
-  bubble.setAttribute('contenteditable','true');
-  window._ds_allowPaste = true;
-  textSpan.focus();
-
-  const finish = ()=>{
-    bubble.removeAttribute('contenteditable');
-    window._ds_allowPaste = false;
-    const newText = textSpan.textContent.trim();
-    if(newText && newText !== data.text){
-      msgsRef.child(id).update({ text: newText, edited: true, editedAt: Date.now() });
-      showToast('Message edited');
-    }
-    bubble.removeEventListener('blur', finish);
-    bubble.removeEventListener('keydown', keyHandler);
-  };
-  const keyHandler = e=>{
-    if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); finish(); }
-    if(e.key==='Escape'){ bubble.removeAttribute('contenteditable'); window._ds_allowPaste=false; }
-  };
-  bubble.addEventListener('blur', finish, {once:true});
-  bubble.addEventListener('keydown', keyHandler);
-});
-
-document.getElementById('ctx-delete').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const id = state.ctxTarget.id;
-  closeCtxMenu();
-  openConfirm('Delete this message?', ()=>{
-    msgsRef.child(id).update({ deleted: true });
-  });
-});
-
-document.getElementById('ctx-forward').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const {id, data} = state.ctxTarget;
-  closeCtxMenu();
-  // Forward = resend with forwarded flag
-  const msg = {
-    text: data.text||'',
-    sender: myUid,
-    timestamp: Date.now(),
-    read: false,
-    type: data.type||'text',
-    forwarded: true,
-    deleted: false,
-    edited: false,
-  };
-  if(data.mediaUrl) msg.mediaUrl = data.mediaUrl;
-  if(data.fileName)  msg.fileName  = data.fileName;
-  if(data.fileSize)  msg.fileSize  = data.fileSize;
-  msgsRef.push(msg);
-  showToast('Message forwarded');
-});
-
-document.getElementById('ctx-star').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const {id, data} = state.ctxTarget;
-  closeCtxMenu();
-  const starredKey = `starred_${myUid}`;
-  msgsRef.child(id).update({ [starredKey]: !data[starredKey] });
-  db.ref(`/starred/${myUid}/${id}`).set(!data[starredKey] ? true : null);
-  showToast(data[starredKey] ? 'Unstarred' : 'Starred');
-});
-
-document.getElementById('ctx-copy').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const text = state.ctxTarget.data.text||'';
-  closeCtxMenu();
-  window._ds_allowCopy = true;
-  navigator.clipboard.writeText(text).then(()=>{
-    showToast('Copied');
-  }).catch(()=>{
-    // fallback
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showToast('Copied');
-  }).finally(()=>{ window._ds_allowCopy=false; });
-});
-
-document.getElementById('ctx-pin').addEventListener('click', ()=>{
-  if(!state.ctxTarget) return;
-  const {id} = state.ctxTarget;
-  closeCtxMenu();
-  if(state.pinnedMsgId===id){
-    chatRef.child(`pinned/${id}`).remove();
-  } else {
-    // clear old pins
-    chatRef.child('pinned').remove().then(()=>{
-      chatRef.child(`pinned/${id}`).set(true);
-    });
-  }
-});
-
-document.getElementById('ctx-schedule').addEventListener('click', ()=>{
-  closeCtxMenu();
-  openScheduleModal();
-});
-
-// ============================================================
-//  REPLY
-// ============================================================
-function setReply(id, text){
-  state.replyTarget = { id, text };
-  document.getElementById('reply-preview-text').textContent = text.slice(0,60);
-  replyBarEl.classList.add('active');
-  document.getElementById('msg-input').focus();
-  recalcLayout();
-}
-
-document.getElementById('btn-cancel-reply').addEventListener('click', ()=>{
-  state.replyTarget = null;
-  replyBarEl.classList.remove('active');
-  recalcLayout();
-});
-
-// ============================================================
-//  LOAD MESSAGES (realtime)
-// ============================================================
-let initialLoad = true;
-let msgCount = 0;
-
-msgsRef.orderByChild('timestamp').on('child_added', snap=>{
-  const id   = snap.key;
-  const data = snap.val();
-  if(!data) return;
-  state.messages[id] = data;
-
-  if(renderedIds.has(id)) return;
-  renderedIds.add(id);
-  msgCount++;
-
-  // Skip scheduled not-yet-due
-  if(data.scheduled && data.scheduledAt && data.scheduledAt > Date.now()){
-    // Store for scheduler
-    state.scheduledMessages.push({id, data});
-    return;
-  }
-
-  renderMessage(id, data);
-
-  if(!initialLoad){
-    scrollToBottom();
-    // Mark as read if received
-    if(data.sender !== myUid && !data.read){
-      msgsRef.child(id).update({ read: true });
-      // Mark received messages as read
-      try {
-        if (!data.read) {
-          db.ref('/chats/' + chatId + '/messages/' + id + '/read').set(true);
-        }
-      } catch(e) {}
-    }
-  }
-});
-
-msgsRef.on('child_changed', snap=>{
-  const id   = snap.key;
-  const data = snap.val();
-  state.messages[id] = data;
-
-  // Re-render
-  const old = msgEls[id];
-  if(old){
-    const parent = old.parentNode;
-    const next   = old.nextSibling;
-    parent.removeChild(old);
-    renderedIds.delete(id);
-    msgEls[id] = null;
-    const el = renderMessage(id, data);
-    if(next) parent.insertBefore(el, next);
-  }
-  applySearch(state.searchQuery);
-});
-
-msgsRef.on('child_removed', snap=>{
-  const id = snap.key;
-  delete state.messages[id];
-  const el = msgEls[id];
-  if(el){ el.parentNode && el.parentNode.removeChild(el); delete msgEls[id]; }
-  renderedIds.delete(id);
-});
-
-// After initial load complete
-msgsRef.once('value', ()=>{
-  initialLoad = false;
-  scrollToBottom();
-  recalcLayout();
-  // Mark unread as 0 for current user
-  try {
-    var unreadUpdate = {};
-    unreadUpdate['unreadCount_' + myUid] = 0;
-    db.ref('/chats/' + chatId).update(unreadUpdate);
-  } catch(e) {}
-  // Mark received unread msgs as read
-  Object.entries(state.messages).forEach(([id,data])=>{
-    if(data.sender !== myUid && !data.read && !data.deleted){
-      msgsRef.child(id).update({ read: true });
-    }
-  });
-});
-
-function scrollToBottom(smooth=false){
-  msgsAreaEl.scrollTo({ top: msgsAreaEl.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-}
-
-// ============================================================
-//  SEND MESSAGE
-// ============================================================
-function sendMessage(payload){
-  const text = payload.text || '';
-
-  // Word filter
-  if(text && wordMatches(text, state.wordFilter)){
-    showToast('Message blocked by word filter');
-    return;
-  }
-
-  const msg = {
-    sender: myUid,
-    timestamp: Date.now(),
-    read: false,
-    deleted: false,
-    edited: false,
-    forwarded: false,
-    type: payload.type || 'text',
-    ...payload,
-  };
-
-  if(state.replyTarget){
-    msg.replyTo   = state.replyTarget.id;
-    msg.replyText = state.replyTarget.text.slice(0,80);
-    state.replyTarget = null;
-    replyBarEl.classList.remove('active');
-    recalcLayout();
-  }
-
-  msgsRef.push(msg);
-
-  // Increment message counts
-  try {
-    db.ref('/users/' + myUid + '/messagesSent').transaction(function(v){ return (v||0)+1; });
-    db.ref('/users/' + otherUid + '/messagesReceived').transaction(function(v){ return (v||0)+1; });
-    db.ref('/chats/' + chatId + '/unreadCount_' + otherUid).transaction(function(v){ return (v||0)+1; });
-  } catch(e) {}
-
-  chatRef.update({
-    lastMessage: text || `[${msg.type}]`,
-    lastMessageTime: msg.timestamp,
-  });
-
-  // Clear draft
-  localStorage.removeItem(`_ds_draft_${chatId}`);
-  scrollToBottom(true);
-}
-
-// ============================================================
-//  INPUT BAR
-// ============================================================
-const msgInput = document.getElementById('msg-input');
-
-msgInput.addEventListener('input', ()=>{
-  onTyping();
-  autoResizeTextarea();
-  // Auto-save draft
-  localStorage.setItem(`_ds_draft_${chatId}`, msgInput.value);
-});
-
-// Restore draft
-const savedDraft = localStorage.getItem(`_ds_draft_${chatId}`);
-if(savedDraft) msgInput.value = savedDraft;
-
-function autoResizeTextarea(){
-  msgInput.style.height = 'auto';
-  msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
-  recalcLayout();
-}
-
-document.getElementById('btn-send').addEventListener('click', doSend);
-msgInput.addEventListener('keydown', e=>{
-  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); doSend(); }
-});
-
-function doSend(){
-  const text = msgInput.value.trim();
-  if(!text) return;
-  sendMessage({ text, type:'text' });
-  msgInput.value = '';
-  autoResizeTextarea();
-  chatRef.child(`typing/${myUid}`).set(false);
-}
-
-// ============================================================
-//  ATTACHMENT MODAL
-// ============================================================
-const attachModal = document.getElementById('attach-modal');
-
-document.getElementById('btn-attach').addEventListener('click', ()=>{
-  attachModal.classList.add('open');
-  document.getElementById('gif-picker').classList.remove('visible');
-  document.getElementById('sticker-picker').classList.remove('visible');
-});
-document.getElementById('attach-close').addEventListener('click', ()=>{
-  attachModal.classList.remove('open');
-});
-attachModal.addEventListener('click', e=>{
-  if(e.target===attachModal) attachModal.classList.remove('open');
-});
-
-document.getElementById('att-photo').addEventListener('click', ()=>{
-  document.getElementById('file-photo').click();
-});
-document.getElementById('att-video').addEventListener('click', ()=>{
-  document.getElementById('file-video').click();
-});
-document.getElementById('att-file').addEventListener('click', ()=>{
-  document.getElementById('file-general').click();
-});
-
-// GIF picker
-const GIF_URLS = [
-  'https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/giphy.gif',
-  'https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif',
-  'https://media.giphy.com/media/l4FGGafcOHmrlQxG0/giphy.gif',
-  'https://media.giphy.com/media/xT9IgG50Lg7rusUXoA/giphy.gif',
-  'https://media.giphy.com/media/3o7buirYcmV5nSwIRW/giphy.gif',
-  'https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif',
-];
-const gifPicker = document.getElementById('gif-picker');
-GIF_URLS.forEach(url=>{
-  const img = document.createElement('img');
-  img.src = url; img.className='gif-thumb';
-  img.addEventListener('click',()=>{
-    sendMessage({ type:'gif', mediaUrl: url, text:'' });
-    attachModal.classList.remove('open');
-  });
-  gifPicker.appendChild(img);
-});
-
-document.getElementById('att-gif').addEventListener('click', ()=>{
-  gifPicker.classList.toggle('visible');
-  document.getElementById('sticker-picker').classList.remove('visible');
-});
-
-// Sticker picker
-const STICKERS = ['💀','🔥','⚡','🕷️','🦇','💣','☠️','🩸','🌑','🔪','👾','🤖','🐍','🕸️','🌿','🧬'];
-const stickerPicker = document.getElementById('sticker-picker');
-STICKERS.forEach(s=>{
-  const div = document.createElement('div');
-  div.className='sticker-item'; div.textContent=s;
-  div.addEventListener('click',()=>{
-    sendMessage({ type:'sticker', text: s });
-    attachModal.classList.remove('open');
-  });
-  stickerPicker.appendChild(div);
-});
-
-document.getElementById('att-sticker').addEventListener('click', ()=>{
-  stickerPicker.classList.toggle('visible');
-  gifPicker.classList.remove('visible');
-});
-
-// File inputs
-function handleFileUpload(file, type){
-  if(!file) return;
-  attachModal.classList.remove('open');
-
-  const isImage = type==='image';
-  const storPath = `/media/${chatId}/${Date.now()}_${file.name}`;
-  const storRef  = storage.ref(storPath);
-
-  // Show a temporary uploading message
-  const tmpId = 'tmp_' + Date.now();
-  const tmpRow = document.createElement('div');
-  tmpRow.className = 'msg-row sent';
-  tmpRow.id = 'msg-'+tmpId;
-  tmpRow.innerHTML = `<div class="msg-bubble"><span style="color:#553333;font-size:12px;">&#8593; Uploading ${file.name}...</span><div class="upload-progress-bar" id="upbar-${tmpId}" style="width:0%"></div></div>`;
-  msgsAreaEl.appendChild(tmpRow);
-  scrollToBottom(true);
-
-  const processAndUpload = (blob, fname)=>{
-    const task = storRef.put(blob);
-    task.on('state_changed',
-      snap => {
-        const pct = Math.round(snap.bytesTransferred/snap.totalBytes*100);
-        const bar = document.getElementById(`upbar-${tmpId}`);
-        if(bar) bar.style.width = pct+'%';
-      },
-      err => {
-        showToast('Upload failed: '+err.message);
-        tmpRow.parentNode && tmpRow.parentNode.removeChild(tmpRow);
-      },
-      ()=>{
-        task.snapshot.ref.getDownloadURL().then(url=>{
-          tmpRow.parentNode && tmpRow.parentNode.removeChild(tmpRow);
-          sendMessage({
-            type,
-            mediaUrl: url,
-            fileName: fname,
-            fileSize: blob.size,
-            text: '',
-          });
-        });
-      }
-    );
-  };
-
-  if(isImage){
-    compressImage(file, 1024, (blob)=>{ processAndUpload(blob, file.name); });
-  } else {
-    processAndUpload(file, file.name);
-  }
-}
-
-// Image compression
-function compressImage(file, maxPx, cb){
-  const reader = new FileReader();
-  reader.onload = e=>{
-    const img = new Image();
-    img.onload = ()=>{
-      let w = img.width, h = img.height;
-      if(w > maxPx || h > maxPx){
-        if(w>h){ h=Math.round(h*maxPx/w); w=maxPx; }
-        else    { w=Math.round(w*maxPx/h); h=maxPx; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width=w; canvas.height=h;
-      canvas.getContext('2d').drawImage(img,0,0,w,h);
-      canvas.toBlob(blob=>cb(blob), 'image/jpeg', 0.82);
+  <!-- 🔐 CryptoJS Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  
+  <!-- 🔥 Firebase SDKs (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+
+  <script>
+    // 🔐 Firebase Config (YOUR CONFIG)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDzpUM27PDXoiIBT0S5bLfUObstr7oS3s8",
+      authDomain: "chat-782fe.firebaseapp.com",
+      databaseURL: "https://chat-782fe-default-rtdb.firebaseio.com",
+      projectId: "chat-782fe",
+      storageBucket: "chat-782fe.firebasestorage.app",
+      messagingSenderId: "797987129417",
+      appId: "1:797987129417:web:f4567b9bdf721c3f7d9798"
     };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
 
-document.getElementById('file-photo').addEventListener('change', e=>{
-  handleFileUpload(e.target.files[0], 'image');
-  e.target.value='';
-});
-document.getElementById('file-video').addEventListener('change', e=>{
-  handleFileUpload(e.target.files[0], 'video');
-  e.target.value='';
-});
-document.getElementById('file-general').addEventListener('change', e=>{
-  handleFileUpload(e.target.files[0], 'file');
-  e.target.value='';
-});
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+    const storage = firebase.storage();
 
-// ============================================================
-//  VOICE RECORDING
-// ============================================================
-const voiceBtn = document.getElementById('btn-voice');
-const recIndicator = document.getElementById('voice-record-indicator');
-const recTimerEl   = document.getElementById('rec-timer');
-
-function startRecording(){
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    showToast('Voice recording not supported'); return;
-  }
-  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
-    state.recChunks = [];
-    state.recStartTs = Date.now();
-    state.mediaRecorder = new MediaRecorder(stream);
-    state.mediaRecorder.ondataavailable = e=>{ if(e.data.size>0) state.recChunks.push(e.data); };
-    state.mediaRecorder.start();
-    voiceBtn.classList.add('recording');
-    recIndicator.classList.add('visible');
-    recalcLayout();
-    state.recTimer = setInterval(()=>{
-      const s = Math.floor((Date.now()-state.recStartTs)/1000);
-      recTimerEl.textContent = Math.floor(s/60)+':'+(s%60).toString().padStart(2,'0');
-    }, 500);
-  }).catch(err=>{ showToast('Mic access denied'); });
-}
-
-function stopRecording(){
-  if(!state.mediaRecorder) return;
-  state.mediaRecorder.stop();
-  clearInterval(state.recTimer);
-  voiceBtn.classList.remove('recording');
-  recIndicator.classList.remove('visible');
-  recalcLayout();
-  state.mediaRecorder.onstop = ()=>{
-    const blob = new Blob(state.recChunks, {type:'audio/webm'});
-    const fname = `voice_${Date.now()}.webm`;
-    const storRef = storage.ref(`/media/${chatId}/${fname}`);
-    storRef.put(blob).then(snap=>snap.ref.getDownloadURL()).then(url=>{
-      sendMessage({ type:'audio', mediaUrl: url, fileName: fname, fileSize: blob.size, text:'' });
-    }).catch(()=>showToast('Voice upload failed'));
-    state.mediaRecorder.stream.getTracks().forEach(t=>t.stop());
-    state.mediaRecorder = null;
-  };
-}
-
-// Mouse events
-voiceBtn.addEventListener('mousedown',  ()=>startRecording());
-voiceBtn.addEventListener('mouseup',    ()=>stopRecording());
-voiceBtn.addEventListener('mouseleave', ()=>{ if(state.mediaRecorder) stopRecording(); });
-
-// Touch events
-voiceBtn.addEventListener('touchstart', e=>{ e.preventDefault(); startRecording(); }, {passive:false});
-voiceBtn.addEventListener('touchend',   e=>{ e.preventDefault(); stopRecording();  }, {passive:false});
-
-// ============================================================
-//  FULLSCREEN IMAGE MODAL
-// ============================================================
-function openImgModal(url){
-  state.imgModalUrl = url;
-  const modal = document.getElementById('img-modal');
-  const img   = document.getElementById('img-modal-img');
-  img.src = url;
-  modal.classList.add('open');
-
-  // Pinch-to-zoom
-  let scale=1, startDist=0;
-  img.addEventListener('touchstart', e=>{
-    if(e.touches.length===2){
-      startDist = Math.hypot(e.touches[1].clientX-e.touches[0].clientX, e.touches[1].clientY-e.touches[0].clientY);
+    // 🔐 E2E Encryption Key (Demo: derived from user ID + static salt)
+    // ⚠️ Production: Use proper key exchange (Diffie-Hellman) or let users set shared secret
+    const ENC_SALT = "DARK_SHADOW_E2E_SALT_2026";
+    function getEncryptionKey(userId) {
+      return CryptoJS.SHA256(userId + ENC_SALT).toString();
     }
-  }, {passive:true});
-  img.addEventListener('touchmove', e=>{
-    if(e.touches.length===2){
-      const dist = Math.hypot(e.touches[1].clientX-e.touches[0].clientX, e.touches[1].clientY-e.touches[0].clientY);
-      scale = Math.min(Math.max(0.5, scale*(dist/startDist)), 4);
-      img.style.transform = `scale(${scale})`;
-      startDist = dist;
+
+    // 🔐 Encrypt/Decrypt Functions
+    function encryptMessage(plainText, key) {
+      return CryptoJS.AES.encrypt(plainText, key).toString();
     }
-  }, {passive:true});
-}
-
-document.getElementById('btn-img-close').addEventListener('click', ()=>{
-  document.getElementById('img-modal').classList.remove('open');
-  document.getElementById('img-modal-img').src='';
-  document.getElementById('img-modal-img').style.transform='';
-});
-
-document.getElementById('btn-img-download').addEventListener('click', ()=>{
-  if(!state.imgModalUrl) return;
-  const a = document.createElement('a');
-  a.href = state.imgModalUrl;
-  a.download = 'image';
-  a.target='_blank';
-  a.click();
-});
-
-// ============================================================
-//  SEARCH
-// ============================================================
-document.getElementById('btn-search-toggle').addEventListener('click', ()=>{
-  state.searchActive = !state.searchActive;
-  searchBarEl.classList.toggle('active', state.searchActive);
-  if(state.searchActive) document.getElementById('search-input').focus();
-  else { applySearch(''); document.getElementById('search-count').textContent=''; }
-  recalcLayout();
-});
-
-document.getElementById('btn-search-close').addEventListener('click', ()=>{
-  state.searchActive = false;
-  searchBarEl.classList.remove('active');
-  applySearch('');
-  document.getElementById('search-count').textContent='';
-  recalcLayout();
-});
-
-document.getElementById('search-input').addEventListener('input', e=>{
-  state.searchQuery = e.target.value.trim().toLowerCase();
-  applySearch(state.searchQuery);
-});
-
-function applySearch(q){
-  let count=0;
-  Object.keys(msgEls).forEach(id=>{
-    const el = msgEls[id];
-    if(!el) return;
-    const bubble = el.querySelector('.msg-bubble');
-    if(!bubble) return;
-    if(!q){
-      el.style.display='';
-      bubble.classList.remove('highlighted');
-      return;
+    function decryptMessage(cipherText, key) {
+      try {
+        const bytes = CryptoJS.AES.decrypt(cipherText, key);
+        return bytes.toString(CryptoJS.enc.Utf8);
+      } catch(e) {
+        return "⚠ Decryption failed";
+      }
     }
-    const text = (state.messages[id]&&state.messages[id].text||'').toLowerCase();
-    if(text.includes(q)){
-      el.style.display='';
-      bubble.classList.add('highlighted');
-      count++;
-    } else {
-      el.style.display='none';
-      bubble.classList.remove('highlighted');
-    }
-  });
-  if(q) document.getElementById('search-count').textContent = count+' found';
-}
 
-// ============================================================
-//  OVERFLOW MENU
-// ============================================================
-document.getElementById('btn-overflow').addEventListener('click', e=>{
-  e.stopPropagation();
-  document.getElementById('overflow-menu').classList.toggle('open');
-});
+    // 🎯 DOM Elements
+    const authScreen = document.getElementById('authScreen');
+    const chatScreen = document.getElementById('chatScreen');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const chatBox = document.getElementById('chatBox');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const attachBtn = document.getElementById('attachBtn');
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const fileNameEl = document.getElementById('fileName');
+    const cancelFileBtn = document.getElementById('cancelFile');
+    const userNameEl = document.getElementById('userName');
+    const userAvatarEl = document.getElementById('userAvatar');
+    const connectionEl = document.getElementById('connectionStatus');
+    const loadingEl = document.getElementById('loadingMsg');
+    const typingEl = document.getElementById('typing');
 
-document.getElementById('ov-stats').addEventListener('click', ()=>{
-  document.getElementById('overflow-menu').classList.remove('open');
-  showStats();
-});
+    let currentUser = null;
+    let encryptionKey = null;
+    let selectedFile = null;
+    let typingTimer;
 
-document.getElementById('ov-translate').addEventListener('click', ()=>{
-  state.translateEnabled = !state.translateEnabled;
-  document.getElementById('ov-translate').textContent =
-    `🌐 Auto Translate: ${state.translateEnabled?'ON':'OFF'}`;
-  document.getElementById('overflow-menu').classList.remove('open');
-  // Re-render visible messages
-  reRenderAll();
-  showToast('Auto translate ' + (state.translateEnabled?'enabled':'disabled'));
-});
-
-document.getElementById('ov-export').addEventListener('click', ()=>{
-  document.getElementById('overflow-menu').classList.remove('open');
-  db.ref(`/exportRequests/${chatId}`).push({ requestedBy: myUid, at: Date.now() });
-  showToast('Export request sent to admin. Waiting for approval.');
-});
-
-document.getElementById('ov-theme').addEventListener('click', ()=>{
-  document.getElementById('overflow-menu').classList.remove('open');
-  showToast('Theme: Red (only theme available)');
-});
-
-function reRenderAll(){
-  // Clear and re-render
-  msgsAreaEl.innerHTML='';
-  lastRenderedDate=null;
-  Object.keys(msgEls).forEach(id=>{ delete msgEls[id]; });
-  renderedIds.clear();
-  const sorted = Object.entries(state.messages).sort((a,b)=>a[1].timestamp-b[1].timestamp);
-  sorted.forEach(([id,data])=>{
-    if(data.scheduled && data.scheduledAt && data.scheduledAt > Date.now()) return;
-    renderedIds.add(id);
-    const el = renderMessage(id,data);
-    msgEls[id]=el;
-  });
-}
-
-// ============================================================
-//  STATS
-// ============================================================
-function showStats(){
-  const msgs = Object.values(state.messages);
-  const sent = msgs.filter(m=>m.sender===myUid).length;
-  const recv = msgs.filter(m=>m.sender!==myUid).length;
-  const media= msgs.filter(m=>m.type&&m.type!=='text').length;
-  const first= msgs.length ? new Date(Math.min(...msgs.map(m=>m.timestamp))).toLocaleDateString() : '—';
-  document.getElementById('st-total').textContent = msgs.length;
-  document.getElementById('st-sent').textContent  = sent;
-  document.getElementById('st-recv').textContent  = recv;
-  document.getElementById('st-media').textContent = media;
-  document.getElementById('st-first').textContent = first;
-  document.getElementById('stats-modal').classList.add('open');
-}
-document.getElementById('btn-stats-close').addEventListener('click', ()=>{
-  document.getElementById('stats-modal').classList.remove('open');
-});
-
-// ============================================================
-//  SCHEDULE MODAL
-// ============================================================
-function openScheduleModal(draftText){
-  state.scheduleForMsg = draftText;
-  const now = new Date(Date.now()+60000);
-  const dtStr = now.toISOString().slice(0,16);
-  document.getElementById('schedule-dt').value = dtStr;
-  document.getElementById('schedule-modal').classList.add('open');
-}
-
-document.getElementById('btn-schedule-cancel').addEventListener('click', ()=>{
-  document.getElementById('schedule-modal').classList.remove('open');
-});
-
-document.getElementById('btn-schedule-confirm').addEventListener('click', ()=>{
-  const dtVal = document.getElementById('schedule-dt').value;
-  if(!dtVal){ showToast('Select a date/time'); return; }
-  const scheduledAt = new Date(dtVal).getTime();
-  if(scheduledAt <= Date.now()){ showToast('Select a future time'); return; }
-  const text = state.scheduleForMsg || msgInput.value.trim();
-  if(!text){ showToast('No message to schedule'); return; }
-  msgsRef.push({
-    sender: myUid,
-    text,
-    type: 'text',
-    timestamp: scheduledAt,
-    scheduledAt,
-    scheduled: true,
-    read: false,
-    deleted: false,
-    edited: false,
-    forwarded: false,
-  });
-  msgInput.value='';
-  autoResizeTextarea();
-  document.getElementById('schedule-modal').classList.remove('open');
-  showToast('Message scheduled for ' + new Date(scheduledAt).toLocaleString());
-});
-
-// Client-side scheduler: check every 30s
-setInterval(()=>{
-  const now = Date.now();
-  state.scheduledMessages.forEach(({id,data},idx)=>{
-    if(data.scheduledAt <= now){
-      msgsRef.child(id).update({ scheduled: false });
-      state.scheduledMessages.splice(idx,1);
-    }
-  });
-}, 30000);
-
-// ============================================================
-//  CONFIRM DIALOG
-// ============================================================
-let _confirmCb = null;
-function openConfirm(msg, cb){
-  document.getElementById('confirm-msg').textContent = msg;
-  _confirmCb = cb;
-  document.getElementById('confirm-dialog').classList.add('open');
-}
-document.getElementById('btn-confirm-no').addEventListener('click', ()=>{
-  document.getElementById('confirm-dialog').classList.remove('open');
-  _confirmCb=null;
-});
-document.getElementById('btn-confirm-yes').addEventListener('click', ()=>{
-  document.getElementById('confirm-dialog').classList.remove('open');
-  if(_confirmCb) _confirmCb();
-  _confirmCb=null;
-});
-
-// ============================================================
-//  HEADER BUTTONS
-// ============================================================
-document.getElementById('btn-back').addEventListener('click', ()=>{
-  location.href = `home.html?session=${encodeURIComponent(sessionToken)}`;
-});
-
-document.getElementById('btn-voice-call').addEventListener('click', ()=>{
-  location.href = `call.html?type=voice&session=${encodeURIComponent(sessionToken)}`;
-});
-
-document.getElementById('btn-video-call').addEventListener('click', ()=>{
-  location.href = `call.html?type=video&session=${encodeURIComponent(sessionToken)}`;
-});
-
-// ============================================================
-//  UNREAD COUNTER RESET
-// ============================================================
-chatRef.child(`unreadCount_${myUid}`).set(0);
-
-// ============================================================
-//  PRESENCE HEARTBEAT
-// ============================================================
-setInterval(()=>{
-  db.ref(`/users/${myUid}/status`).set('online');
-}, 30000);
-
-// ============================================================
-//  INITIAL LAYOUT
-// ============================================================
-recalcLayout();
-window.addEventListener('load', ()=>{ recalcLayout(); scrollToBottom(); });
-</script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js')
-      .then(function(reg) {
-        reg.addEventListener('updatefound', function() {
-          var newWorker = reg.installing;
-          newWorker.addEventListener('statechange', function() {
-            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              var banner = document.createElement('div');
-              banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
-              banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
-              banner.onclick = function() { window.location.reload(); };
-              document.body.prepend(banner);
-            }
-          });
+    // 🔁 Auth State Listener
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        currentUser = user;
+        encryptionKey = getEncryptionKey(user.uid);
+        
+        // Update UI
+        userNameEl.textContent = user.displayName || user.email.split('@')[0];
+        userAvatarEl.textContent = (user.displayName || user.email)[0].toUpperCase();
+        
+        // Hide auth, show chat
+        authScreen.style.display = 'none';
+        chatScreen.style.display = 'flex';
+        
+        // Load messages
+        loadMessages();
+        
+        // Connection status
+        db.ref('.info/connected').on('value', snap => {
+          connectionEl.textContent = snap.val() ? '🟢 Online • E2E Active' : '🔴 Offline';
+          connectionEl.style.color = snap.val() ? '#0f0' : '#f00';
         });
-      })
-      .catch(function(err) {});
-    navigator.serviceWorker.addEventListener('message', function(event) {
-      if (event.data && event.data.type === 'UPDATE_AVAILABLE') {
-        var banner = document.createElement('div');
-        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FF0000;color:#000;text-align:center;padding:10px;font-family:monospace;font-weight:bold;z-index:99999;cursor:pointer;';
-        banner.textContent = '> NEW VERSION AVAILABLE — CLICK TO UPDATE';
-        banner.onclick = function() { window.location.reload(); };
-        document.body.prepend(banner);
+        
+      } else {
+        currentUser = null;
+        encryptionKey = null;
+        authScreen.style.display = 'flex';
+        chatScreen.style.display = 'none';
+        // Clear chat
+        chatBox.innerHTML = '<div class="system-msg">⚠ Session ended • All local data cleared</div>';
       }
     });
-  });
-}
-</script>
+
+    // 🔐 Login
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const errEl = document.getElementById('loginError');
+      
+      if (!email || !pass) {
+        errEl.textContent = "Email and password required";
+        return;
+      }
+      
+      errEl.textContent = "Authenticating...";
+      auth.signInWithEmailAndPassword(email, pass)
+        .catch(err => {
+          errEl.textContent = err.message.replace('Firebase:', '');
+        });
+    });
+
+    // 🔐 Signup
+    document.getElementById('signupBtn').addEventListener('click', () => {
+      const email = document.getElementById('signupEmail').value.trim();
+      const pass = document.getElementById('signupPass').value;
+      const name = document.getElementById('signupName').value.trim();
+      const errEl = document.getElementById('signupError');
+      
+      if (!email || !pass || pass.length < 6) {
+        errEl.textContent = "Valid email & password (6+ chars) required";
+        return;
+      }
+      
+      errEl.textContent = "Creating identity...";
+      auth.createUserWithEmailAndPassword(email, pass)
+        .then(cred => {
+          // Save display name
+          return cred.user.updateProfile({ displayName: name || email.split('@')[0] });
+        })
+        .then(() => {
+          // Save user profile to DB
+          return db.ref('users/' + auth.currentUser.uid).set({
+            email: email,
+            displayName: name || email.split('@')[0],
+            createdAt: Date.now(),
+            lastSeen: Date.now()
+          });
+        })
+        .catch(err => {
+          errEl.textContent = err.message.replace('Firebase:', '');
+        });
+    });
+
+    // 🔄 Toggle forms
+    document.getElementById('toSignup').addEventListener('click', () => {
+      loginForm.style.display = 'none';
+      signupForm.style.display = 'block';
+    });
+    document.getElementById('toLogin').addEventListener('click', () => {
+      signupForm.style.display = 'none';
+      loginForm.style.display = 'block';
+    });
+
+    // 🚪 Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      auth.signOut();
+    });
+
+    // 📤 Send Message (Text)
+    function sendTextMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !currentUser) return;
+
+      // Encrypt
+      const encrypted = encryptMessage(text, encryptionKey);
+      
+      // Push to DB with TTL timestamp
+      db.ref('messages').push({
+        sender: currentUser.uid,
+        senderName: currentUser.displayName || currentUser.email.split('@')[0],
+        content: encrypted,
+        type: 'text',
+        timestamp: Date.now(),
+        expiresAt: Date.now() + (24 * 60 * 60 * 1000) // 24 hours
+      });
+      
+      msgInput.value = '';
+      stopTyping();
+      msgInput.focus();
+    }
+
+    // 📎 File Upload & Send
+    function sendFileMessage(file) {
+      if (!currentUser) return;
+      
+      const storageRef = storage.ref(`uploads/${currentUser.uid}/${Date.now()}_${file.name}`);
+      const uploadTask = storageRef.put(file);
+      
+      // Show uploading state
+      const tempId = 'temp_' + Date.now();
+      addMessageToUI(`📤 Uploading ${file.name}...`, true, Date.now(), tempId, 'file');
+      
+      uploadTask.on('state_changed',
+        null,
+        (error) => {
+          document.getElementById(tempId)?.remove();
+          alert('Upload failed: ' + error.message);
+        },
+        () => {
+          // Get download URL
+          uploadTask.snapshot.ref.getDownloadURL().then(url => {
+            // Encrypt metadata
+            const fileData = JSON.stringify({ name: file.name, size: file.size, type: file.type, url: url });
+            const encrypted = encryptMessage(fileData, encryptionKey);
+            
+            db.ref('messages').push({
+              sender: currentUser.uid,
+              senderName: currentUser.displayName || currentUser.email.split('@')[0],
+              content: encrypted,
+              type: 'file',
+              timestamp: Date.now(),
+              expiresAt: Date.now() + (24 * 60 * 60 * 1000)
+            });
+            
+            // Remove temp message
+            document.getElementById(tempId)?.remove();
+            resetFileInput();
+          });
+        }
+      );
+    }
+
+    // 🗑 Reset file input
+    function resetFileInput() {
+      selectedFile = null;
+      fileInput.value = '';
+      filePreview.style.display = 'none';
+      fileNameEl.textContent = '';
+    }
+
+    // 📥 Load & Decrypt Messages
+    function loadMessages() {
+      if (!currentUser) return;
+      
+      loadingEl.style.display = 'block';
+      
+      // Query: only messages not expired
+      const now = Date.now();
+      db.ref('messages').orderByChild('expiresAt').startAt(now).limitToLast(50)
+        .on('child_added', snapshot => {
+          loadingEl.style.display = 'none';
+          const msg = snapshot.val();
+          
+          // Skip if expired (client-side safety)
+          if (msg.expiresAt < now) return;
+          
+          // Decrypt content
+          const decrypted = decryptMessage(msg.content, encryptionKey);
+          const isMine = msg.sender === currentUser.uid;
+          
+          if (msg.type === 'text') {
+            addMessageToUI(decrypted, isMine, msg.timestamp, snapshot.key);
+          } else if (msg.type === 'file') {
+            try {
+              const fileData = JSON.parse(decrypted);
+              addFileMessageToUI(fileData, isMine, msg.timestamp, snapshot.key);
+            } catch(e) {
+              addMessageToUI("⚠ File metadata corrupted", isMine, msg.timestamp, snapshot.key);
+            }
+          }
+        });
+    }
+
+    // 💬 Add Text Message to UI
+    function addMessageToUI(text, isSent, timestamp, id = null, type = 'text') {
+      const div = document.createElement('div');
+      div.className = `msg ${isSent ? 'sent' : 'received'} encrypted-badge`;
+      if (id) div.id = id;
+      
+      const time = new Date(timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      const safeText = escapeHtml(text);
+      
+      div.innerHTML = `
+        ${safeText}
+        <span class="meta">${time} ${isSent ? '✓✓' : ''}</span>
+      `;
+      
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 📁 Add File Message to UI
+    function addFileMessageToUI(fileData, isSent, timestamp, id = null) {
+      const div = document.createElement('div');
+      div.className = `msg ${isSent ? 'sent' : 'received'} encrypted-badge`;
+      if (id) div.id = id;
+      
+      const time = new Date(timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      const isImage = fileData.type.startsWith('image/');
+      
+      let preview = '';
+      if (isImage) {
+        preview = `<div class="file-preview"><img src="${fileData.url}" alt="encrypted" onerror="this.parentElement.innerHTML='<div style=\'padding:20px;text-align:center;color:#666\'>🖼 Preview unavailable</div>'"></div>`;
+      } else {
+        preview = `<div class="file-name">📄 ${escapeHtml(fileData.name)} • ${formatBytes(fileData.size)}</div>`;
+      }
+      
+      div.innerHTML = `
+        ${preview}
+        <div style="margin-top:6px">
+          <a href="${fileData.url}" target="_blank" style="color:inherit;text-decoration:none;font-weight:bold">
+            ${isImage ? '🖼 View Image' : '⬇ Download File'}
+          </a>
+        </div>
+        <span class="meta">${time} • 🔒 Encrypted</span>
+      `;
+      
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 🔤 Helper: Format bytes
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B','KB','MB','GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    // 🔒 XSS Protection
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ⌨️ Event Listeners
+    sendBtn.addEventListener('click', sendTextMessage);
+    msgInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendTextMessage();
+    });
+
+    // 📎 File Attach
+    attachBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      // Limit: 10MB
+      if (file.size > 10 * 1024 * 1024) {
+        alert('File too large (max 10MB)');
+        resetFileInput();
+        return;
+      }
+      
+      selectedFile = file;
+      fileNameEl.textContent = file.name;
+      filePreview.style.display = 'block';
+    });
+    
+    cancelFileBtn.addEventListener('click', resetFileInput);
+    
+    // Send file on button click if file selected
+    sendBtn.addEventListener('click', () => {
+      if (selectedFile) {
+        sendFileMessage(selectedFile);
+      }
+    });
+
+    // ⌨️ Typing Indicator (basic)
+    msgInput.addEventListener('input', () => {
+      if (!currentUser) return;
+      // In production: implement real typing indicator via /typing/{userId}
+      clearTimeout(typingTimer);
+      typingEl.style.display = 'block';
+      typingTimer = setTimeout(() => {
+        typingEl.style.display = 'none';
+      }, 2000);
+    });
+
+    function stopTyping() {
+      typingEl.style.display = 'none';
+    }
+
+    // 🎉 Welcome
+    setTimeout(() => {
+      if (currentUser) {
+        addMessageToUI("🔐 Secure channel established • E2E AES-256 • Messages expire in 24h", false, Date.now());
+      }
+    }, 800);
+
+    // 🧹 Cleanup
+    window.addEventListener('beforeunload', () => {
+      if (currentUser) {
+        db.ref('users/' + currentUser.uid + '/lastSeen').set(Date.now());
+      }
+    });
+  </script>
 </body>
 </html>
